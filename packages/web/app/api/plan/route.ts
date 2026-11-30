@@ -211,7 +211,9 @@ export async function POST(request: Request) {
     if (!response.ok) {
       if (response.status === 429)
         return error(
-          "The provider is rate-limited or out of quota. Try again later or change models.",
+          provider === "configured"
+            ? "The self-hosted model server is busy. Try again shortly."
+            : "The provider is rate-limited or out of quota. Try again later or change models.",
           429,
         );
       if (response.status === 401 || response.status === 403)

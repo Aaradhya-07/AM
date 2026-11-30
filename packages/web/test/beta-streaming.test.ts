@@ -437,7 +437,7 @@ describe("Wave 1 SSE streaming, warm triage, multimodal, repoContext & catalog s
     expect(callIndex).toBe(2);
   });
 
-  it("emits an SSE error event when upstream returns 429 rate-limit", async () => {
+  it("reports a self-hosted 429 as a busy model server", async () => {
     vi.stubEnv(
       "ANVILMARK_PLANNER_ENDPOINT",
       "http://am-server:8080/v1/chat/completions",
@@ -469,7 +469,7 @@ describe("Wave 1 SSE streaming, warm triage, multimodal, repoContext & catalog s
     expect(events.map((e) => e.event)).toEqual(["status", "error"]);
     expect(events[1]?.data).toMatchObject({
       status: 429,
-      error: expect.stringContaining("rate-limited"),
+      error: "The self-hosted model server is busy. Try again shortly.",
     });
   });
 

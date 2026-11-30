@@ -325,7 +325,10 @@ function combineTimeoutSignal(
   return timeoutSignal;
 }
 
-function mapUpstreamHttpError(status: number): {
+function mapUpstreamHttpError(
+  status: number,
+  provider: "google" | "openai" | "configured",
+): {
   ok: false;
   status: number;
   error: string;
@@ -335,7 +338,9 @@ function mapUpstreamHttpError(status: number): {
       ok: false,
       status: 429,
       error:
-        "The provider is rate-limited or out of quota. Try again later or switch models.",
+        provider === "configured"
+          ? "The self-hosted model server is busy. Try again shortly."
+          : "The provider is rate-limited or out of quota. Try again later or switch models.",
     };
   }
   if (status === 401 || status === 403) {
@@ -638,7 +643,9 @@ async function callModelJson(params: {
           maxOutputTokens: params.maxTokens,
         },
       });
-      if (!response.ok) return mapUpstreamHttpError(response.status);
+      if (!response.ok) {
+        return mapUpstreamHttpError(response.status, params.provider);
+      }
       return await readResponse(response, false);
     }
 
@@ -650,7 +657,9 @@ async function callModelJson(params: {
         if (streamed.ok) return streamed;
         // Stream failed midway: fall back to non-streaming.
         response = await postUpstream(buildOpenAiBody(false));
-        if (!response.ok) return mapUpstreamHttpError(response.status);
+        if (!response.ok) {
+          return mapUpstreamHttpError(response.status, params.provider);
+        }
         return await readResponse(response, false);
       }
       if (
@@ -662,7 +671,9 @@ async function callModelJson(params: {
       ) {
         response = await postUpstream(buildOpenAiBody(false));
       }
-      if (!response.ok) return mapUpstreamHttpError(response.status);
+      if (!response.ok) {
+        return mapUpstreamHttpError(response.status, params.provider);
+      }
       return await readResponse(response, false);
     }
 
@@ -715,7 +726,7 @@ async function callModelJson(params: {
     }
 
     if (!response.ok) {
-      return mapUpstreamHttpError(response.status);
+      return mapUpstreamHttpError(response.status, params.provider);
     }
 
     const parsed = await readResponse(response, useStream);
@@ -740,7 +751,9 @@ async function callModelJson(params: {
           }),
         );
       }
-      if (!fallbackResp.ok) return mapUpstreamHttpError(fallbackResp.status);
+      if (!fallbackResp.ok) {
+        return mapUpstreamHttpError(fallbackResp.status, params.provider);
+      }
       const fallbackParsed = await readResponse(fallbackResp, false);
       if (fallbackParsed.ok) {
         return {

@@ -25,7 +25,6 @@ class Gateway(ThreadingHTTPServer):
             for issuer in ("https://oidc.vercel.com", f"https://oidc.vercel.com/{owner}")
         }
         self.connections = threading.BoundedSemaphore(MAX_CONNECTIONS)
-        self.inference = threading.BoundedSemaphore(1)
         super().__init__(("127.0.0.1", port), ModelRequest)
 
     def process_request(self, request, client_address):
@@ -100,21 +99,15 @@ class ModelRequest(BaseHTTPRequestHandler):
         if self.headers.get_content_type() != "application/json":
             self.send_error(415)
             return
-        if not self.server.inference.acquire(blocking=False):
-            self.send_error(429)
-            return
         try:
-            try:
-                body = self.rfile.read(length)
-            except OSError:
-                self.send_error(408)
-                return
-            if len(body) != length:
-                self.send_error(400)
-                return
-            self.forward(body)
-        finally:
-            self.server.inference.release()
+            body = self.rfile.read(length)
+        except OSError:
+            self.send_error(408)
+            return
+        if len(body) != length:
+            self.send_error(400)
+            return
+        self.forward(body)
 
     def allowed(self, path):
         if self.path != path:
