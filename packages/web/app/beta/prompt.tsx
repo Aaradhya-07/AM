@@ -41,6 +41,7 @@ import {
   saveBridgeSessionConfig,
   subscribeBridgeEvents,
   syncAllFromBridge,
+  triggerBridgeCalibration,
   verifySliceOverBridge,
   type ArchitectureDriftReport,
   type BridgeConnectionConfig,
@@ -413,6 +414,10 @@ export function BetaPrompt({
   );
   const [bridgeTokenInput, setBridgeTokenInput] = useState<string>("");
   const [bridgeBusy, setBridgeBusy] = useState(false);
+  const [calibratingRepo, setCalibratingRepo] = useState(false);
+  const [calibrationStatusNote, setCalibrationStatusNote] = useState<
+    string | null
+  >(null);
   const [sliceVerifications, setSliceVerifications] = useState<
     Record<string, LiveSliceVerificationState>
   >({});
@@ -517,6 +522,8 @@ export function BetaPrompt({
           }));
         } else if (event.type === "drift_updated") {
           setDriftReport(event.data);
+        } else if (event.type === "outcomes_updated") {
+          setRepoOutcomes(event.data);
         } else if (event.type === "plan_applied") {
           void fetchBridgeDrift(bridgeConfig)
             .then((nextDrift) => setDriftReport(nextDrift))
@@ -758,7 +765,39 @@ export function BetaPrompt({
   function handleDisconnectBridge() {
     setBridgeConfig(null);
     setBridgeRepoName(null);
+    setCalibrationStatusNote(null);
     clearBridgeSessionConfig();
+  }
+
+  async function handleCalibrateOverBridge() {
+    if (!bridgeConfig || calibratingRepo) return;
+    setRepoError(null);
+    setCalibrationStatusNote(null);
+    setCalibratingRepo(true);
+    try {
+      const modelsToTest =
+        ossModels.length > 0
+          ? ossModels.slice(0, 3).map((m) => m.id)
+          : ["qwen3-coder-30b-a3b", "qwen3.5-9b"];
+      const res = await triggerBridgeCalibration(bridgeConfig, {
+        models: modelsToTest,
+        limit: 3,
+        runChecks: false,
+      });
+      setRepoOutcomes(res.outcomes);
+      const passedCount = res.calibration.trials.filter((t) => t.passed).length;
+      setCalibrationStatusNote(
+        `Calibrated ${res.calibration.trials.length} trial(s) across ${res.calibration.commits.length} commit(s) (${passedCount} passed).`,
+      );
+    } catch (err) {
+      setRepoError(
+        err instanceof Error
+          ? err.message
+          : "Could not calibrate repository over local bridge.",
+      );
+    } finally {
+      setCalibratingRepo(false);
+    }
   }
 
   async function handleRefreshDrift() {
@@ -1718,20 +1757,39 @@ export function BetaPrompt({
               </button>
             </div>
             {bridgeConfig ? (
-              <div className={styles.repoSummaryBox}>
-                <div>
-                  <strong>
-                    Connected · {bridgeRepoName ?? bridgeConfig.baseUrl}
-                  </strong>
-                  <small>{bridgeConfig.baseUrl} · SSE live</small>
+              <div className={styles.bridgeConnectedStack}>
+                <div className={styles.repoSummaryBox}>
+                  <div>
+                    <strong>
+                      Connected · {bridgeRepoName ?? bridgeConfig.baseUrl}
+                    </strong>
+                    <small>{bridgeConfig.baseUrl} · SSE live</small>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.textButton}
+                    onClick={handleDisconnectBridge}
+                  >
+                    Disconnect
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className={styles.textButton}
-                  onClick={handleDisconnectBridge}
-                >
-                  Disconnect
-                </button>
+                <div className={styles.bridgeCalibrateRow}>
+                  <button
+                    type="button"
+                    className={styles.ghostAction}
+                    disabled={calibratingRepo}
+                    onClick={() => void handleCalibrateOverBridge()}
+                  >
+                    {calibratingRepo
+                      ? "Calibrating on Git history…"
+                      : "Calibrate models on Git history"}
+                  </button>
+                  {calibrationStatusNote && (
+                    <small className={styles.calibrationNote}>
+                      {calibrationStatusNote}
+                    </small>
+                  )}
+                </div>
               </div>
             ) : (
               <div className={styles.bridgeInputs}>
@@ -1846,6 +1904,60 @@ export function BetaPrompt({
               >
                 Remove
               </button>
+            </div>
+          )}
+
+          {repoOutcomes && repoOutcomes.models.length > 0 && (
+            <div
+              className={styles.outcomesMatrixBox}
+              aria-label="Repository model win-rate matrix"
+            >
+              <div className={styles.outcomesMatrixHeader}>
+                <div>
+                  <strong>Package × Model Win-Rates</strong>
+                  <small>
+                    {repoOutcomes.repoName} · {repoOutcomes.totalRecordedRuns}{" "}
+                    run(s)
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={() => setRepoOutcomes(null)}
+                >
+                  Clear
+                </button>
+              </div>
+              <ul className={styles.outcomesMatrixList}>
+                {repoOutcomes.models.slice(0, 8).map((row, idx) => {
+                  const firstPassPct = Math.round(
+                    (row.acceptedFirstPass / Math.max(1, row.attempts)) * 100,
+                  );
+                  const reworkPct = Math.round(row.meanReworkRatio * 100);
+                  const scopeLabel = [row.pathPrefix, row.taskCategory]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <li
+                      key={`${row.model}-${row.taskCategory ?? "all"}-${row.pathPrefix ?? "root"}-${idx}`}
+                      className={styles.outcomesMatrixRow}
+                    >
+                      <div className={styles.outcomesMatrixIdentity}>
+                        <code>{row.model}</code>
+                        {scopeLabel && <span>{scopeLabel}</span>}
+                      </div>
+                      <div className={styles.outcomesMatrixMetrics}>
+                        <strong title="First-pass acceptance rate">
+                          {firstPassPct}% pass
+                        </strong>
+                        <small title="Mean line rework ratio">
+                          {reworkPct}% rework · {row.attempts}x
+                        </small>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           )}
         </div>

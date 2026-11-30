@@ -13,7 +13,7 @@
 **Journal Through:** 19/11/2026
 **OJT Timings:** Monday to Saturday, 9:30 AM – 7:30 PM
 **Department:** Computer Science Engineering
-**Designation:** Advance Data Science Trainee
+**Designation:** Data Science Engineer
 **Project:** Anvilmark
 **Project Track:** Advance Data Science
 **Excluded Dates:**
@@ -26,9 +26,9 @@
 **Grievance Phone:**
 **Grievance Email:**
 
-Edit the blank fields when confirmed. Use DD/MM/YYYY for dates. List any non-OJT dates other than Sundays in Excluded Dates, separated by commas, and remove their journal sections so the remaining dates can be rendered in order. The PDF uses the order of the dates to assign the printed day numbers.
+The learner details and journal dates are from the previous filled logbook. Dates use DD/MM/YYYY.
 
-The dated project milestones are supported by the source comments below. Entries marked “Draft for confirmation” are suggested reconstructions based on project materials. Confirm or correct their dates and descriptions against your own work before submitting. Remove the “Draft for confirmation —” wording after verifying an entry.
+Entries marked “Retrospective review” expand the previous journal topics using project artifacts. These pages are study notes and outlines. An individual activity or outcome on the listed date requires the learner’s confirmation. Unmarked entries describe dated project records. Source references are included in comments.
 
 ## Section 1 — Daily Activity Journal
 
@@ -36,19 +36,26 @@ The dated project milestones are supported by the source comments below. Entries
 **Date:** 01/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Project scope.
+
+Retrospective review. AnvilMark starts with a project idea or an existing repository. The design translates that input into a documented choice about architecture, models and deployment, with evidence that a reviewer can trace back to the original requirements.
 
 **Tasks Carried Out Today**
-Review the Anvilmark problem statement and define the inputs and outputs of the workflow.
+
+Identify the intake requirements and follow them through to the proposed architecture, model choices and deployment contract. Capture which information the user must supply before a recommendation is useful.
 
 **Key Learnings/Observations**
-Explicit constraints make a model or architecture decision easier to review.
+
+A recommendation is easier to challenge when each choice can be traced to a specific project constraint.
 
 **Tools, Equipment, Technology or Techniques Used**
-Canonical brief, project documentation
+
+August milestone README and canonical project brief for the scope and package boundaries.
 
 **Special Achievements**
-Draft a short project scope.
+
+Scope summary covering project inputs, model decision and later verification.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -56,19 +63,26 @@ Draft a short project scope.
 **Date:** 02/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Project requirements.
+
+Retrospective review. The first user journey begins with describing a workload, then comparing viable options and reviewing the result. Each step needs enough detail to make the next decision possible, especially when some requirements are still open.
 
 **Tasks Carried Out Today**
-Map the main user journey from an idea or repository to a documented recommendation.
+
+Trace the intake-to-contract journey. Identify where workloads, constraints and candidate choices enter the flow and where the user reviews the evidence supporting a selection.
 
 **Key Learnings/Observations**
-A clear user journey exposes which information must be collected before recommending a model.
+
+A useful intake records open questions explicitly so unknown requirements remain visible during comparison.
 
 **Tools, Equipment, Technology or Techniques Used**
-Project documentation, requirements notes
+
+Decision-contract design and shared benchmark scenario for examples of intake and review.
 
 **Special Achievements**
-Outline the idea-to-contract journey.
+
+Journey outline linking project intake to a reviewable decision.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -76,19 +90,26 @@ Outline the idea-to-contract journey.
 **Date:** 03/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Constraint design.
+
+Retrospective review. A workload can have restrictions on provider, data location, budget or expected quality. Some conditions determine eligibility, while others help rank the options that survive the initial checks.
 
 **Tasks Carried Out Today**
-List privacy, budget, deployment and quality requirements and identify which should be mandatory.
+
+Group example requirements by scope and mark which are mandatory. Include cases where a required fact is missing so a candidate cannot be treated as verified by default.
 
 **Key Learnings/Observations**
-Hard requirements should be checked before eligible options are compared.
+
+A missing fact and a demonstrated violation warrant different outcomes. Both need clear reasons for the reviewer.
 
 **Tools, Equipment, Technology or Techniques Used**
-Requirements notes, project contract
+
+Ratified contract design and requirement examples for constraint fields and rule outcomes.
 
 **Special Achievements**
-Draft a constraint checklist.
+
+Checklist for comparing mandatory constraints and ranking preferences.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -96,19 +117,26 @@ Draft a constraint checklist.
 **Date:** 04/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Decision contract.
+
+Retrospective review. The project contract gives the CLI, browser and agent tools a shared vocabulary. The design links a workload to candidate options, decisions, constraints and the evidence used to justify them.
 
 **Tasks Carried Out Today**
-Review how workloads, options, constraints and decisions appear in the project contract.
+
+Follow the identifiers that connect a workload and candidate to its decision. Check how a schema version and stable references make a saved example readable in another interface.
 
 **Key Learnings/Observations**
-A versioned structure gives different tools a common interpretation of a decision.
+
+Schema validation can detect malformed fields. Reference validation is needed to catch a decision pointing to a missing object.
 
 **Tools, Equipment, Technology or Techniques Used**
-TypeScript, Zod, contract fixtures
+
+August milestone project-contract sources, TypeScript, Zod and sample fixtures.
 
 **Special Achievements**
-Map the main contract fields.
+
+Contract map showing which references connect a requirement to the selected option.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -116,19 +144,26 @@ Map the main contract fields.
 **Date:** 05/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Contract validation.
+
+Retrospective review. The validation design needs examples that distinguish valid structure from a credible conclusion. A document can pass shape validation while leaving a constraint unresolved because its supporting evidence is incomplete.
 
 **Tasks Carried Out Today**
-Identify examples of invalid references and missing evidence for the validation cases.
+
+Describe test cases for malformed records, invalid references and missing proof. Specify the expected outcome for each case so a structural error and an unresolved claim remain distinguishable.
 
 **Key Learnings/Observations**
-Structural validation and evidence checks answer different questions.
+
+A test fixture is more diagnostic when it isolates one invalid reference or evidence gap at a time.
 
 **Tools, Equipment, Technology or Techniques Used**
-TypeScript, Zod, test fixtures
+
+TypeScript, Zod and project-contract fixtures for schema and reference validation.
 
 **Special Achievements**
-Outline representative validation cases.
+
+Representative negative cases for incomplete evidence and invalid contract references.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -136,19 +171,26 @@ Outline representative validation cases.
 **Date:** 07/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Evidence design.
+
+Retrospective review. The evidence behind a decision needs a source and enough context to be interpreted later. A benchmark result, a declared requirement and an observed local fact support different kinds of conclusions.
 
 **Tasks Carried Out Today**
-Review which facts in a recommendation need a source, retrieval date and confidence label.
+
+Map a proposed claim to its source, time of observation and scope. Outline which fields would allow a reviewer to retrieve the source and check that it applies to the workload.
 
 **Key Learnings/Observations**
-A recommendation can be revisited when its evidence has a clear source and date.
+
+An observation can be correct and still be too old or too narrowly scoped for the current decision.
 
 **Tools, Equipment, Technology or Techniques Used**
-Evidence adapter notes, JSON fixtures
+
+Contract evidence definitions and JSON examples from the milestone materials.
 
 **Special Achievements**
-Outline an evidence record.
+
+Evidence-record outline with source, scope and observation date.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -156,19 +198,26 @@ Outline an evidence record.
 **Date:** 08/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Evidence adapters.
+
+Retrospective review. Different sources can enter the decision workflow through a shared representation. Their original context still matters because a manual declaration and a measured result carry different confidence.
 
 **Tasks Carried Out Today**
-Compare how a manual observation, a benchmark and a model catalog response could enter the same workflow.
+
+Compare the fields available for a manual declaration, a benchmark and a catalog observation. Describe how each could be represented without losing its origin or the conditions under which it applies.
 
 **Key Learnings/Observations**
-A shared input structure makes multiple evidence sources easier to compare.
+
+Normalizing evidence is useful when the representation preserves source identity and the distinction between declared and observed facts.
 
 **Tools, Equipment, Technology or Techniques Used**
-Adapter documentation, TypeScript
+
+Contract design, TypeScript types and evidence fixtures for mapping inputs.
 
 **Special Achievements**
-Map evidence types to adapter inputs.
+
+Mapping from common evidence types to their expected source information.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -176,19 +225,26 @@ Map evidence types to adapter inputs.
 **Date:** 09/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Decision approval.
+
+Retrospective review. An approval has meaning only when the reviewer can identify the precise decision under review. Changes to constraints or candidates can make a previously approved conclusion stale.
 
 **Tasks Carried Out Today**
-Review the relationship between contract revisions, approval and later changes.
+
+Trace the path from a draft decision to review and identify what needs to be recorded for a later comparison. Consider changes to a workload or evidence source that should require renewed review.
 
 **Key Learnings/Observations**
-Approval should refer to a specific reviewable revision.
+
+Revision identity makes it possible to check whether an earlier approval still applies after a material change.
 
 **Tools, Equipment, Technology or Techniques Used**
-Contract fixtures, Git, approval schema
+
+Contract ratification notes, versioned contract examples and approval design.
 
 **Special Achievements**
-Trace the approval and revision relationship.
+
+Review checklist for identifying the revision and evidence being approved.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -196,19 +252,26 @@ Trace the approval and revision relationship.
 **Date:** 10/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Architecture representation.
+
+Retrospective review. An architecture description needs enough structure to identify where a model is called, which workload owns that call and where data crosses a system boundary. That structure links the design back to project constraints.
 
 **Tasks Carried Out Today**
-Review how components, interfaces and data flows can be represented in a contract.
+
+Outline components, connections and model-facing workloads using the example architecture. Associate each component with relevant constraints so a reviewer can locate the intended boundary.
 
 **Key Learnings/Observations**
-An interface declaration provides a reference point for reviewing later implementation changes.
+
+A diagram is easier to verify when its component identifiers correspond to records in the project contract.
 
 **Tools, Equipment, Technology or Techniques Used**
-Architecture notes, contract fixtures
+
+Architecture design notes and project-contract fixtures for components and workloads.
 
 **Special Achievements**
-Outline sample component and interface records.
+
+Outline connecting system components to workload and constraint records.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -216,19 +279,26 @@ Outline sample component and interface records.
 **Date:** 11/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Architecture outputs.
+
+Retrospective review. The architecture view is a way to explain the decisions already captured in a project. Stable node names help a reader follow the same workload from the written contract into a diagram.
 
 **Tasks Carried Out Today**
-Compare diagram output and the machine-readable context that a coding agent could consume.
+
+Consider how the same contract could support a written explanation and a visual walkthrough. Identify labels for workloads, external model calls and edges that represent data flow.
 
 **Key Learnings/Observations**
-Both views should describe the same contract state.
+
+A readable diagram should summarize the underlying record and let a reviewer locate the source for each decision.
 
 **Tools, Equipment, Technology or Techniques Used**
-Mermaid, CALM, project context
+
+Architecture examples and contract fixtures for comparing labels and relationships.
 
 **Special Achievements**
-Map the intended architecture outputs.
+
+Diagram outline for explaining a model decision in its architectural context.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -236,19 +306,26 @@ Map the intended architecture outputs.
 **Date:** 12/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Fixture replay.
+
+Retrospective review. A fixture makes a demonstration repeatable by giving each run the same sample inputs. An expected result also gives a reviewer something concrete to compare against after the workflow changes.
 
 **Tasks Carried Out Today**
-Review the Atlas example and identify the artifacts required to replay the workflow.
+
+Outline sample inputs, candidate outcomes and expected verdicts for a replayable scenario. Include an example with incomplete evidence to illustrate how an unresolved verdict appears.
 
 **Key Learnings/Observations**
-A fixed fixture helps isolate failures from live provider and repository changes.
+
+Reviewing known inputs alongside expected outputs helps isolate unexpected changes in the workflow.
 
 **Tools, Equipment, Technology or Techniques Used**
-Atlas fixture, CLI walkthrough
+
+Shared benchmark scenario and JSON fixtures for defining reproducible inputs and outcomes.
 
 **Special Achievements**
-Outline the stages of the local replay.
+
+Replay outline with a fixed scenario and expected review points.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -256,19 +333,26 @@ Outline the stages of the local replay.
 **Date:** 14/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Architecture walkthrough.
+
+Retrospective review. A practical walkthrough can start with one workload and follow it through the architecture, model decision and applicable rules. It should make the evidence trail easy to see at each step.
 
 **Tasks Carried Out Today**
-Trace the architecture generation commands in the documented Atlas walkthrough.
+
+Plan a short explanation that moves from problem statement to contract, then from the contract to a candidate decision and its supporting evidence. Identify the handoff between design and checking.
 
 **Key Learnings/Observations**
-A deterministic record helps compare the generated output with the source contract.
+
+Keeping the walkthrough to a single workload makes the relationship between evidence and the final decision easier to inspect.
 
 **Tools, Equipment, Technology or Techniques Used**
-Atlas walkthrough, CLI, Mermaid
+
+August milestone handbook, shared benchmark and contract examples.
 
 **Special Achievements**
-Map commands to generated artifacts.
+
+Walkthrough outline linking an architecture view to a reviewable verdict.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -276,19 +360,26 @@ Map commands to generated artifacts.
 **Date:** 15/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Repository mapping.
+
+Retrospective review. Repository mapping is the bridge between the intended architecture and the code that actually calls a model or endpoint. Evidence is stronger when an observation points to a source location.
 
 **Tasks Carried Out Today**
-Review how the scanner identifies supported provider calls and associates evidence with source locations.
+
+Describe how to associate source paths and observed call sites with a workload. Consider what should be recorded when a provider or model is selected dynamically and cannot be resolved from the visible code.
 
 **Key Learnings/Observations**
-A static scan needs a way to surface calls that cannot be resolved confidently.
+
+Static observations can identify many call sites. Runtime values may require separate evidence before they can support a verdict.
 
 **Tools, Equipment, Technology or Techniques Used**
-TypeScript scanner, Atlas fixture
+
+Vertical-slice plan, repository scenarios and scanner design notes.
 
 **Special Achievements**
-Outline detected and unresolved cases.
+
+Source-mapping outline for observed calls and unresolved settings.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -296,19 +387,26 @@ Outline detected and unresolved cases.
 **Date:** 16/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Conformance cases.
+
+Retrospective review. Conformance checks should explain whether observed code agrees with an approved rule. When the necessary provider, model or endpoint cannot be established, the record should preserve that uncertainty.
 
 **Tasks Carried Out Today**
-Prepare representative examples of approved calls, mismatches and incomplete evidence.
+
+Design representative pass, fail and unknown examples. Give each case an expected verdict and a short explanation identifying the observed behavior or missing evidence behind it.
 
 **Key Learnings/Observations**
-An unknown result preserves the distinction between insufficient evidence and a rule violation.
+
+Clear reasons make unresolved results actionable and keep them distinct from confirmed discrepancies.
 
 **Tools, Equipment, Technology or Techniques Used**
-Scanner and conformance fixtures
+
+Shared benchmark and conformance fixtures for expected verdicts.
 
 **Special Achievements**
-Draft pass, fail and unknown cases.
+
+Set of representative verdict cases with their evidence requirements.
+
+<!-- Project context: Git commit 993ecd9 and the August milestone decision-contract and vertical-slice documents -->
 
 ---
 
@@ -316,19 +414,24 @@ Draft pass, fail and unknown cases.
 **Date:** 17/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-The scanner benchmark checked how reliably AnvilMark identifies AI calls in public repositories.
+
+The scanner benchmark measured how well AnvilMark found AI calls in real public repositories. The report gives separate counts for confirmed detections, flagged calls and misses, and also checks the expected conformance outcomes.
 
 **Tasks Carried Out Today**
-The benchmark recorded detected, flagged and missed calls and compared conformance results with expected outcomes.
+
+Compare labeled call sites with scanner output across seven repositories. The record shows 56 detections, three flags and one miss out of 60, as well as agreement on 15 of 16 conformance scenarios.
 
 **Key Learnings/Observations**
-A flagged call needs review. It should be tracked separately from a confirmed detection.
+
+Detection and conformance measure different steps. A flagged site may help follow-up review but remains outside confirmed recall.
 
 **Tools, Equipment, Technology or Techniques Used**
-Repository scanner, benchmark fixtures, Git
+
+TypeScript scanner, Git-pinned repository fixtures and the 17 September benchmark report.
 
 **Special Achievements**
-56 of 60 calls detected and 15 of 16 scenarios matched.
+
+56 of 60 calls detected. Verdicts matched 15 of 16 scenarios.
 
 <!-- Evidence: benchmarks/real-repos/results/2026-09-17-21e6abb5.md -->
 
@@ -338,19 +441,24 @@ Repository scanner, benchmark fixtures, Git
 **Date:** 18/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-The first hardware-sizing slice explored what can be estimated before trying a model locally.
+
+The first hardware-sizing slice exposed the assumptions behind a local model fit estimate. Pinned model profiles supported an itemized memory calculation for weights and the key-value cache under a declared workload.
 
 **Tasks Carried Out Today**
-The project verified the first sizing slice against pinned model profiles and recorded the supported assumptions.
+
+The verification record tested profile arithmetic and browser export. The playground let a user vary context, concurrency and precision, then inspect the memory breakdown and export an estimate.
 
 **Key Learnings/Observations**
-Memory estimates are sensitive to the model and runtime settings. An estimate should expose its inputs.
+
+Key-value cache usage changes with workload settings. A memory estimate by itself leaves runtime compatibility and speed open.
 
 **Tools, Equipment, Technology or Techniques Used**
-TypeScript, hardware-sizing fixtures, verification notes
+
+TypeScript sizing package, pinned Qwen and Mixtral profiles, CLI and browser interaction tests.
 
 **Special Achievements**
-First hardware-sizing slice verified.
+
+First sizing slice verified and its supported assumptions recorded.
 
 <!-- Evidence: docs/handoffs/hardware-sizing-first-slice.md -->
 
@@ -360,19 +468,24 @@ First hardware-sizing slice verified.
 **Date:** 19/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-The hardware-fit work moved from a calculator to a workflow that could collect local evidence.
+
+The implementation extended sizing from declared memory budgets to observed device inventory. It distinguished device observations from assumptions about serving, while keeping hardware-fit conclusions tied to the specific model and machine.
 
 **Tasks Carried Out Today**
-The implementation record documented bounded discovery, explicit device-evidence attachment and per-device planning.
+
+The implementation record covers bounded local probes, explicit inventory attachment and per-device planning. It also documents validity checks for changes to the model, workload or hardware used in a proposal.
 
 **Key Learnings/Observations**
-A device observation only applies to the machine and conditions under which it was collected.
+
+Separate memory budgets matter for multi-GPU placement. A total can hide one device exceeding its available capacity.
 
 **Tools, Equipment, Technology or Techniques Used**
-TypeScript, CLI, hardware probes
+
+Hardware CLI, inventory snapshots, TypeScript and the implementation verification record.
 
 **Special Achievements**
-Hardware-sizing implementation and verification recorded.
+
+Documented inventory and sizing workflow with explicit evidence checks.
 
 <!-- Evidence: docs/handoffs/hardware-sizing-implementation.md -->
 
@@ -382,19 +495,26 @@ Hardware-sizing implementation and verification recorded.
 **Date:** 21/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Benchmark findings.
+
+Retrospective review. Two scanner reports make it possible to examine what changed when the repository sample expanded. Their denominators differ, so the result is best interpreted alongside the per-repository and per-scenario breakdown.
 
 **Tasks Carried Out Today**
-Review scanner benchmark findings and identify patterns behind unresolved or unmodelled calls.
+
+Compare the 17 and 20 September benchmark records. Review how flagged call sites, unresolved imports and runtime-selected values affect the interpretation of aggregate counts.
 
 **Key Learnings/Observations**
-Benchmark results depend on the repositories and scenarios in the sample.
+
+Changes in the test sample can shift an aggregate metric even if behavior on existing cases stays similar.
 
 **Tools, Equipment, Technology or Techniques Used**
-Repository benchmark reports, Git
+
+17 and 20 September benchmark reports, repository manifests and Git revisions.
 
 **Special Achievements**
-Summarize the main scanner limitations.
+
+Comparison outline for recall, unresolved calls and sample coverage.
+
+<!-- Project context: benchmarks/real-repos/results/2026-09-17-21e6abb5.md and benchmarks/real-repos/results/2026-09-20-2d5001fc.md -->
 
 ---
 
@@ -402,19 +522,24 @@ Summarize the main scanner limitations.
 **Date:** 22/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-The repository brought project contracts, architecture context, scanner results and local hardware planning into a demonstrable workflow.
+
+The September milestone brought architecture, conformance and hardware planning together in a workflow that could be demonstrated. Studio provided a browser view of a bundle exported from a local project.
 
 **Tasks Carried Out Today**
-The milestone added Studio bundle inspection and playground examples, with guided local setup and the Atlas replay.
+
+The milestone added bundle inspection and playground examples. The guided Atlas replay connects sample code changes to conformance results and illustrates what a reviewer can inspect in an export.
 
 **Key Learnings/Observations**
-An exported bundle lets someone inspect the evidence while keeping project files on the local machine.
+
+A portable bundle lets a reviewer inspect recorded evidence while the working repository stays local.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js, TypeScript, CLI, MCP, Git
+
+Next.js Studio, TypeScript, CLI, MCP and the milestone commit.
 
 **Special Achievements**
-Studio, playground and guided replay integrated in the milestone.
+
+Studio, playground and Atlas replay brought together in the September milestone.
 
 <!-- Evidence: Git commit 2d9a19e -->
 
@@ -424,19 +549,26 @@ Studio, playground and guided replay integrated in the milestone.
 **Date:** 23/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Project documentation.
+
+Retrospective review. The project documentation has to explain the order of operations across the local CLI, Studio and the playground. A reader should be able to distinguish a local project workflow from a guided example.
 
 **Tasks Carried Out Today**
-Review the project overview, technical requirements and architecture against the demonstrated workflow.
+
+Compare the September milestone README, setup instructions and guided replay. Identify where users create project state, export evidence and open a browser view for inspection.
 
 **Key Learnings/Observations**
-Documentation should reflect the features available at the time of a demonstration.
+
+Documentation is easier to follow when each step names the input artifact and what the next step receives.
 
 **Tools, Equipment, Technology or Techniques Used**
-Project documentation, README, architecture notes
+
+September milestone README, quickstart and Studio or playground examples.
 
 **Special Achievements**
-Outline the documented end-to-end path.
+
+Documentation outline for the local workflow and its browser review step.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -444,19 +576,26 @@ Outline the documented end-to-end path.
 **Date:** 24/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Local setup.
+
+Retrospective review. A reproducible local setup starts with a known project state and ends with an output that another person can inspect. Setup steps can be grouped around installation, initialization and the first check.
 
 **Tasks Carried Out Today**
-Review the setup and health-check steps needed to run the workspace from a source checkout.
+
+Follow the milestone setup notes and identify where dependencies, the project contract and test fixtures enter the CLI flow. List the artifacts needed for a second person to repeat the walkthrough.
 
 **Key Learnings/Observations**
-A documented health check can make environment problems easier to isolate.
+
+Pinning the example and its expected outcome makes it easier to distinguish a setup issue from a decision or check failure.
 
 **Tools, Equipment, Technology or Techniques Used**
-Node.js, pnpm, Quickstart
+
+Node.js, pnpm, local CLI and the September milestone setup guide.
 
 **Special Achievements**
-Draft a setup verification checklist.
+
+Setup checklist for a reproducible first walkthrough.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -464,19 +603,26 @@ Draft a setup verification checklist.
 **Date:** 25/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Browser review.
+
+Retrospective review. Studio displays the contents of a local review export in the browser. The import experience should help a reviewer identify the contract revision, the attached evidence and the result being reviewed.
 
 **Tasks Carried Out Today**
-Trace what the Studio review bundle contains and how a user opens it in the browser.
+
+Trace the Studio bundle review journey from export to inspection. Consider valid, invalid and incomplete bundles and what context the reviewer needs when a file cannot be loaded.
 
 **Key Learnings/Observations**
-A bundle reader should communicate which files and claims it can verify.
+
+An export is more useful when the viewer can connect its displayed verdict and evidence to the same contract revision.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js, Studio, review bundle
+
+September Studio implementation, Next.js and exported review bundles.
 
 **Special Achievements**
-Map the browser review flow.
+
+Browser review checklist covering artifact identity and import errors.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -484,19 +630,26 @@ Map the browser review flow.
 **Date:** 26/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Hardware playground.
+
+Retrospective review. The hardware playground makes memory trade-offs visible. Context length, concurrent requests and precision affect the reported memory breakdown and can change whether the estimate fits a stated device budget.
 
 **Tasks Carried Out Today**
-Review the user inputs and displayed results for a hardware-sizing example.
+
+Use the September sizing examples to describe how a setting affects the component breakdown. Identify which inputs should accompany any exported estimate so the calculation can be interpreted later.
 
 **Key Learnings/Observations**
-Model size, quantization and runtime settings affect the estimate.
+
+Memory fit depends on the selected model, context and runtime assumptions. Measured throughput is a separate observation.
 
 **Tools, Equipment, Technology or Techniques Used**
-Playground, hardware-sizing package
+
+Hardware playground, pinned model profiles and proposal JSON examples.
 
 **Special Achievements**
-Identify the assumptions to display with the estimate.
+
+Sizing walkthrough showing the factors behind a local memory estimate.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -504,19 +657,26 @@ Identify the assumptions to display with the estimate.
 **Date:** 28/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — MCP interface.
+
+Retrospective review. The MCP interface provides coding agents with structured project context. A useful tool response gives the agent enough information to interpret the active decision and associated conformance results.
 
 **Tasks Carried Out Today**
-Review the project context and conformance information exposed to coding agents.
+
+Review the September milestone's project tools and map the information available to the agent. Identify which facts belong in project context and which need a dedicated conformance result.
 
 **Key Learnings/Observations**
-Read-only tools can share project state while keeping project changes explicit.
+
+Stable tool inputs and outputs help an agent keep its interpretation aligned with the local project state.
 
 **Tools, Equipment, Technology or Techniques Used**
-MCP, CLI, project contract
+
+MCP tool definitions, TypeScript and the milestone's local project examples.
 
 **Special Achievements**
-Summarize the supported project tools.
+
+Outline of project context and conformance information exposed through MCP.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -524,19 +684,26 @@ Summarize the supported project tools.
 **Date:** 29/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Agent context.
+
+Retrospective review. An agent handoff works best when the agent can see the task boundary and the approved decisions that govern it. Source references make the handoff easier to verify as the repository changes.
 
 **Tasks Carried Out Today**
-Trace how approved constraints and architecture details are packaged for agent use.
+
+Outline a handoff using the workload, permitted choices, relevant constraints and the revision of the contract. Include directions to inspect any unresolved evidence before acting on a rule.
 
 **Key Learnings/Observations**
-A focused handoff helps the agent see which choices have already been reviewed.
+
+A concise handoff can remain auditable if it links back to the contract and precise source context.
 
 **Tools, Equipment, Technology or Techniques Used**
-Context package, contract, Markdown
+
+September milestone contract and MCP examples, agent context notes and local CLI.
 
 **Special Achievements**
-Outline the contents of an agent handoff.
+
+Handoff outline carrying the task scope and its supporting decision context.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -544,19 +711,26 @@ Outline the contents of an agent handoff.
 **Date:** 30/09/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Local verification flow.
+
+Retrospective review. Local verification compares observed behavior with the rules in the project contract. The Atlas replay makes the relationship concrete by showing how a changed call can affect a check result.
 
 **Tasks Carried Out Today**
-Review what happens after implementation when repository observations differ from the contract.
+
+Trace the replay from sample project state to scanner observations and then to a verdict. Describe where a reviewer can find the rule and the source evidence used to evaluate it.
 
 **Key Learnings/Observations**
-A conformance report is easier to act on when the source location and scope are clear.
+
+A named rule and a source location make a failing or unresolved check easier to investigate.
 
 **Tools, Equipment, Technology or Techniques Used**
-CLI, scanner, conformance reports
+
+Atlas replay, TypeScript scanner, conformance engine and CLI output.
 
 **Special Achievements**
-Outline a review-and-correction loop.
+
+Verification outline linking observations to rule verdicts.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -564,19 +738,26 @@ Outline a review-and-correction loop.
 **Date:** 01/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Demonstration design.
+
+Retrospective review. A short demonstration can start with a specific question, such as whether a sample application follows its model policy. The replay then gives the audience a concrete change and a visible result to discuss.
 
 **Tasks Carried Out Today**
-Identify a short demonstration sequence that shows inputs, decisions and verification.
+
+Outline a sequence using the September artifacts. Start with the selected workload and its rule, show the relevant code observation, then use Studio or the playground to explain the result.
 
 **Key Learnings/Observations**
-A small example makes the connection between an approved choice and an observed result easier to follow.
+
+A demo is easier to follow when the audience sees the requirement before the resulting verdict.
 
 **Tools, Equipment, Technology or Techniques Used**
-Demo notes, project fixture
+
+September Atlas replay, Studio review bundle and playground examples.
 
 **Special Achievements**
-Draft a short demonstration sequence.
+
+Demo storyboard centered on a single requirement and verification outcome.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -584,19 +765,26 @@ Draft a short demonstration sequence.
 **Date:** 02/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — User journey review.
+
+Retrospective review. The project journey spans tools with different responsibilities. A user describes the workload and reviews options, while the local project and its check results supply the evidence for the decision.
 
 **Tasks Carried Out Today**
-Review the differences between setup, a sample tour and opening a user's own project.
+
+Follow an example from intake to draft decision, local verification and browser inspection. Identify each transition where the user needs to know which artifact to open or which step to complete.
 
 **Key Learnings/Observations**
-A sample helps teach the workflow when the interface labels it clearly.
+
+Clear handoff points help a reviewer identify where the project state lives and where it is being displayed.
 
 **Tools, Equipment, Technology or Techniques Used**
-Quickstart, web routes, onboarding notes
+
+September milestone quickstart, contract examples and Studio export flow.
 
 **Special Achievements**
-List the main entry points.
+
+Journey map highlighting transitions between design, checking and review.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -604,19 +792,26 @@ List the main entry points.
 **Date:** 03/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Project review.
+
+Retrospective review. A milestone review should connect each claim to a component and a reproducible example. The September project materials describe several surfaces, so their roles and available evidence need a clear explanation.
 
 **Tasks Carried Out Today**
-Review the state of contract creation, repository scanning and browser inspection.
+
+Group documented capabilities by contract, scan, local sizing and browser review. Identify the example or fixture that demonstrates each capability and the assumptions that bound it.
 
 **Key Learnings/Observations**
-Tracking open acceptance checks prevents demo coverage from being mistaken for broader verification.
+
+A feature inventory is easier to verify when each line points to an artifact that someone else can inspect.
 
 **Tools, Equipment, Technology or Techniques Used**
-Project tracker, README, Git
+
+September milestone Git tree, README, replay examples and verification notes.
 
 **Special Achievements**
-Summarize completed capabilities and open checks.
+
+Milestone review outline organized by capability and supporting example.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -624,19 +819,26 @@ Summarize completed capabilities and open checks.
 **Date:** 05/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — End-to-end acceptance.
+
+Retrospective review. Acceptance criteria define what a complete project walkthrough should demonstrate. A meaningful check includes both the intended flow and a case where some evidence is missing.
 
 **Tasks Carried Out Today**
-Outline the evidence needed for a complete run against an existing repository.
+
+Define a representative input, the expected contract artifact and the expected verification outcome. Include an unresolved case to see whether the output communicates its limitations clearly.
 
 **Key Learnings/Observations**
-A real acceptance run needs an initial state, a deliberate change and a verified outcome.
+
+An end-to-end acceptance case should cover traceability from an original rule to the result a reviewer sees.
 
 **Tools, Equipment, Technology or Techniques Used**
-Project tracker, Git, conformance workflow
+
+Shared benchmark, September replay fixtures and local check outputs.
 
 **Special Achievements**
-Draft an acceptance checklist.
+
+End-to-end checklist for a normal case and an unresolved case.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -644,19 +846,26 @@ Draft an acceptance checklist.
 **Date:** 06/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Interface responsibilities.
+
+Retrospective review. The CLI is suited to working with the repository and producing evidence. Browser review gives people a readable view, while MCP exposes structured context to the coding agent.
 
 **Tasks Carried Out Today**
-Compare the local CLI workflow with browser review and agent access.
+
+Describe which interface creates or reads each artifact in the September workflow. Trace the contract and conformance result across local execution, export and agent access.
 
 **Key Learnings/Observations**
-Different interfaces can share the same source of project state.
+
+Several interfaces can show the same project state when they refer to a common revision and evidence record.
 
 **Tools, Equipment, Technology or Techniques Used**
-CLI, Next.js, MCP
+
+September milestone CLI, Next.js Studio, MCP interface and review bundle.
 
 **Special Achievements**
-Map each interface to its main responsibilities.
+
+Interface map showing where project state, human review and agent context meet.
+
+<!-- Project context: Git commit 2d9a19e and the September milestone quickstart and examples -->
 
 ---
 
@@ -664,19 +873,24 @@ Map each interface to its main responsibilities.
 **Date:** 07/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-The project explored where a website and MCP tools might fit in the local workflow.
+
+The 7 October design note explored a shared workflow with a website for people and MCP for agents. It placed repository access and checks with a local companion and kept the contract as the authoritative record.
 
 **Tasks Carried Out Today**
-The design note mapped browser review, agent access and local verification and proposed a real repository as the next validation step.
+
+The note compared the current CLI, Studio, playground and dashboard with the proposed design. It suggested validating the direction on a real repository before expanding the interfaces.
 
 **Key Learnings/Observations**
-Both interfaces should show the same contract revision and rule results. Interface priority was still open.
+
+A browser view and an agent response should expose the same revision and evidence when they describe the same decision.
 
 **Tools, Equipment, Technology or Techniques Used**
-Architecture notes, Next.js, MCP, local CLI
+
+7 October website and MCP product-path note, local CLI, Studio and MCP.
 
 **Special Achievements**
-Website and MCP responsibilities documented as a proposal.
+
+A possible division of responsibilities and next validation step documented.
 
 <!-- Evidence: docs/vnext/website-mcp-product-path.md and docs/vnext/research-paper-map-2026.md -->
 
@@ -686,19 +900,26 @@ Website and MCP responsibilities documented as a proposal.
 **Date:** 08/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Research evidence.
+
+Retrospective review. Published evaluation data can inform a model comparison if its scope is clear. Exact model identity, benchmark details and evaluation conditions determine whether the result applies to a workload.
 
 **Tasks Carried Out Today**
-Review sources for model quality and identify how published evaluations can be mapped to an exact model.
+
+Outline the evidence needed to connect a publication to a model option. Record the model version, evaluation task, metric and retrieval date so the observation can be checked later.
 
 **Key Learnings/Observations**
-A published evaluation is most useful when the model ID and benchmark are clear.
+
+Two results with a shared metric label may still reflect different tasks or evaluation procedures.
 
 **Tools, Equipment, Technology or Techniques Used**
-Research notes, public model evidence
+
+7 October research paper map and published benchmark references indexed there.
 
 **Special Achievements**
-Outline inputs for a model evidence entry.
+
+Model evidence outline with identity, benchmark and source fields.
+
+<!-- Project context: docs/vnext/website-mcp-product-path.md and docs/vnext/research-paper-map-2026.md -->
 
 ---
 
@@ -706,19 +927,26 @@ Outline inputs for a model evidence entry.
 **Date:** 09/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Model shortlist.
+
+Retrospective review. A model shortlist is easier to interpret when it starts with the workload requirements. Deployment and provider constraints establish eligibility before a comparison uses quality, pricing or fit evidence.
 
 **Tasks Carried Out Today**
-Outline how deployment restrictions and quality needs narrow a candidate list.
+
+Sketch a candidate comparison that records disqualifying constraints along with the evidence behind trade-offs. Mark unknown facts so they remain visible during review.
 
 **Key Learnings/Observations**
-Comparisons make more sense after incompatible candidates are removed.
+
+An option with missing eligibility evidence needs a clear status. A high benchmark score cannot resolve a separate deployment requirement.
 
 **Tools, Equipment, Technology or Techniques Used**
-Decision notes, model sources, requirements
+
+Project contract, research paper map and decision criteria in the October design notes.
 
 **Special Achievements**
-Draft a basic candidate comparison structure.
+
+Candidate comparison structure for requirements, evidence and unresolved facts.
+
+<!-- Project context: docs/vnext/website-mcp-product-path.md and docs/vnext/research-paper-map-2026.md -->
 
 ---
 
@@ -726,19 +954,26 @@ Draft a basic candidate comparison structure.
 **Date:** 10/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Project intake.
+
+Retrospective review. The intake stage captures what a user knows about a project and what still needs investigation. An early draft can describe a workload and desired outcome while leaving uncertain constraints open.
 
 **Tasks Carried Out Today**
-Review which details a project draft needs before it can record architecture or model ideas.
+
+Outline the minimum fields for a draft, including project goal, core workload, constraints and open questions. Follow how those fields could later support candidate comparison and review.
 
 **Key Learnings/Observations**
-Users can express uncertainty early when the draft supports open questions.
+
+An explicit open question helps the workflow retain uncertainty instead of filling an undeclared field with an assumption.
 
 **Tools, Equipment, Technology or Techniques Used**
-Project contract, sample input
+
+Project-contract design and the 7 October website workflow proposal.
 
 **Special Achievements**
-Outline essential draft fields.
+
+Intake outline for goals, workloads, constraints and open questions.
+
+<!-- Project context: docs/vnext/website-mcp-product-path.md and docs/vnext/research-paper-map-2026.md -->
 
 ---
 
@@ -746,19 +981,26 @@ Outline essential draft fields.
 **Date:** 12/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Demo workflow.
+
+Retrospective review. A guided demo can start with a project idea and finish with a draft a user can review locally. Giving users a chance to inspect alternatives is important before they commit to a decision.
 
 **Tasks Carried Out Today**
-Map the browser flow from project intake to sample choices, alternatives and contract export.
+
+Sketch a browser sequence from intake through candidate comparison and export. Identify the point where the local workflow would verify and record any resulting approval.
 
 **Key Learnings/Observations**
-Separating draft capture from approval makes the demo simpler and preserves the approval step.
+
+An editable draft lets a user refine requirements while keeping the later review decision explicit.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js demo, project contract, CLI
+
+7 October interface proposal, project contract and local CLI import workflow design.
 
 **Special Achievements**
-Outline an editable contract demo.
+
+Storyboard for project intake, alternatives and draft export.
+
+<!-- Project context: docs/vnext/website-mcp-product-path.md and docs/vnext/research-paper-map-2026.md -->
 
 ---
 
@@ -766,19 +1008,26 @@ Outline an editable contract demo.
 **Date:** 13/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Navigation and sign-in.
+
+Retrospective review. The navigation around a guided flow should make its entry point and return path clear. Sign-in or a move to local review can interrupt the flow, so the user needs to know where to resume.
 
 **Tasks Carried Out Today**
-Review how a new user reaches the guided flow and gets back after sign-in.
+
+Outline cases for entering the guided flow, returning after authentication and locating the exported draft. Identify which screen should display the next available project action.
 
 **Key Learnings/Observations**
-Consistent navigation and a clear return path reduce effort during onboarding.
+
+A return path preserves context and helps the user resume the same task after an interruption.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js routes, Supabase auth
+
+Website navigation and dashboard context from the October interface exploration.
 
 **Special Achievements**
-Outline sign-in and navigation checks.
+
+Navigation checks for entry, sign-in return and transition to local review.
+
+<!-- Project context: docs/vnext/website-mcp-product-path.md and docs/vnext/research-paper-map-2026.md -->
 
 ---
 
@@ -786,19 +1035,24 @@ Outline sign-in and navigation checks.
 **Date:** 14/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-The browser demo was updated to guide users from a project idea to an editable draft and model comparison.
+
+The 14 October web changes let a user start from a project idea and build an editable draft. Model starters and an alternatives view made the comparison visible before export to the local workflow.
 
 **Tasks Carried Out Today**
-The changes improved navigation and authentication, added model starters and supported export of a CLI-importable contract draft.
+
+The dated commits record public navigation and sign-in updates, model selection changes and a contract-making page. The browser flow could export a draft for the CLI.
 
 **Key Learnings/Observations**
-An editable draft makes alternatives easier to compare. The local CLI applies the full checks before approval.
+
+Draft export links browser exploration to local validation. The draft remains editable until the user is ready for review.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js, TypeScript, Supabase, Git
+
+Next.js, TypeScript, Supabase authentication and four 14 October Git commits.
 
 **Special Achievements**
-Draft creation and model comparison joined the browser flow.
+
+Browser intake, model comparison and contract draft export joined the demo.
 
 <!-- Evidence: Git commits 0572845, 3bcf3e7, c2da30c and 4eca5a1 -->
 
@@ -808,21 +1062,26 @@ Draft creation and model comparison joined the browser flow.
 **Date:** 15/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-The workflow planning clarified that the model used during software development is a distinct decision from the model an application calls at runtime.
+
+The development provenance plan focused on the model or agent used to write software. The plan treated the task, coding setup, code changes and review as parts of the same development record.
 
 **Tasks Carried Out Today**
-The development plan outlined how to record the task, chosen coding setup, changes, checks and review.
+
+The planning material outlines an architecture part, a defined coding task, the selected setup and a run followed by named checks and review. The onboarding study provides context for introducing the workflow.
 
 **Key Learnings/Observations**
-Recording the scope and decision subject helps keep different types of model evidence comparable.
+
+Stating the decision subject keeps coding-agent evidence comparable with other coding trials and distinct from application inference evidence.
 
 **Tools, Equipment, Technology or Techniques Used**
-Workflow specification, architecture notes, CLI
+
+15 October onboarding study, development provenance plan and workflow design notes.
 
 **Special Achievements**
-A development provenance plan was documented.
 
-<!-- Evidence: docs/vnext/10-node-development-provenance-plan.md and docs/vnext/onboarding-study-2026-10-15.md -->
+Development provenance workflow documented for task, run and review.
+
+<!-- Evidence: docs/vnext/onboarding-study-2026-10-15.md and docs/vnext/10-node-development-provenance-plan.md -->
 
 ---
 
@@ -830,19 +1089,24 @@ A development provenance plan was documented.
 **Date:** 16/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-A local CLI pilot linked a coding task to plan approval, a run, its code changes and review.
+
+The first local pilot checked whether a coding task could be traced from plan approval through a run, Git changes, named checks and review. Its synthetic scenario and real Codex run answered different questions.
 
 **Tasks Carried Out Today**
-The pilot exercised a synthetic end-to-end case and recorded a separate Codex run with a named check.
+
+The synthetic case exercised acceptance and staleness after a code edit. The real run changed one file and passed its named check, with configured model identity and approval status recorded separately.
 
 **Key Learnings/Observations**
-A passing check confirms the named condition. It does not establish prior human approval or a verified served model.
+
+A passing check applies to its named condition. Approval and the served model each require their own evidence.
 
 **Tools, Equipment, Technology or Techniques Used**
-Codex CLI, Git, TypeScript, focused tests
+
+Codex CLI event records, Git, TypeScript and focused pilot tests.
 
 **Special Achievements**
-The first local run and review path was exercised.
+
+Linked run and review path exercised, including stale-state handling.
 
 <!-- Evidence: docs/vnext/development-pilot-observation-2026-10-16.md -->
 
@@ -852,19 +1116,24 @@ The first local run and review path was exercised.
 **Date:** 17/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Restriction-aware coding-agent selection became the primary product direction.
+
+The 17 October work focused on choosing a coding setup under restrictions. The pilot compared two configurations using the same provider and data-region task and a common Git baseline.
 
 **Tasks Carried Out Today**
-The pilot indexed comparable runs in SQLite and compared two configurations on a provider and data-region restriction task.
+
+The implementation indexed comparable archived outcomes in SQLite. The first real pilot preserved both patches and named test results, with agent-operated approval and review recorded as such.
 
 **Key Learnings/Observations**
-Single trials with configured-only model identities and unknown cash cost provide limited evidence for ranking.
+
+Single trials and configured-only model identities provide limited ranking evidence. Review provenance matters when interpreting outcomes.
 
 **Tools, Equipment, Technology or Techniques Used**
-SQLite, Codex CLI, Git, isolated checkouts
+
+SQLite, Codex CLI, Git, isolated checkouts and archived pilot records.
 
 **Special Achievements**
-Two pilot patches and their checks were recorded.
+
+Two pilot patches and their checks preserved on a shared baseline.
 
 <!-- Evidence: Git commit 5873f53 and docs/vnext/development-selection-observation-2026-10-17.md -->
 
@@ -874,19 +1143,26 @@ Two pilot patches and their checks were recorded.
 **Date:** 19/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Pilot analysis.
+
+Retrospective review. The October pilot records provide a concrete example of how to read a comparison without overinterpreting a small sample. The setup, patch, check result and reviewer identity all affect what the run can support.
 
 **Tasks Carried Out Today**
-Review how the run and review records represent task scope, checks and outcomes.
+
+Compare the two archived runs against the same frozen baseline. Identify the fields that make them comparable and the limits imposed by configured model identity, cost and review provenance.
 
 **Key Learnings/Observations**
-Cost comparisons should use comparable tasks and reviewed outcomes.
+
+A matched task and baseline improve comparability. They leave sample size and confirmed model attribution open.
 
 **Tools, Equipment, Technology or Techniques Used**
-Pilot records, Git, SQLite
+
+17 October observation, archived run records, patch files and Git baseline.
 
 **Special Achievements**
-Identify useful comparison fields.
+
+Pilot interpretation outline identifying observed outcomes and evidence gaps.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and the archived October pilot -->
 
 ---
 
@@ -894,19 +1170,26 @@ Identify useful comparison fields.
 **Date:** 20/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Agent configuration.
+
+Retrospective review. Coding configuration includes more than a model name. Deployment, account mode and provider restrictions affect eligibility, while run records may only confirm the model identifier that was configured.
 
 **Tasks Carried Out Today**
-Review how an agent, its configured model and deployment method can be described together.
+
+Review the October pilot's candidate fields and run metadata. Identify where to store the configured model, a provider-reported model and the deployment restriction so their origins stay visible.
 
 **Key Learnings/Observations**
-A model name alone leaves important runtime and cost assumptions unstated.
+
+Configured and provider-reported identities answer different questions and can disagree for a given run.
 
 **Tools, Equipment, Technology or Techniques Used**
-Configuration schema, example plans
+
+17 October pilot plan, candidate selection rules and CLI run records.
 
 **Special Achievements**
-Outline an exact agent setup record.
+
+Configuration field map for identity, deployment and restrictions.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and the archived October pilot -->
 
 ---
 
@@ -914,19 +1197,26 @@ Outline an exact agent setup record.
 **Date:** 21/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Usage evidence.
+
+Retrospective review. Run metadata can contain token and timing figures with varying completeness. Its value depends on identifying which measurements were observed and which require a separate billing or provider source.
 
 **Tasks Carried Out Today**
-Review which usage fields can be collected from coding-agent events.
+
+Review structured pilot usage fields and the recorded absence of subscription cash cost. Describe how missing usage or an unknown served model should appear in a comparison.
 
 **Key Learnings/Observations**
-Input, cached input and output tokens may use different rates and should be stored distinctly.
+
+A usage record becomes easier to interpret when unknown, zero and estimated values have different meanings in the report.
 
 **Tools, Equipment, Technology or Techniques Used**
-Agent events, CLI run records
+
+October pilot event records, CLI reports and the local development evidence index.
 
 **Special Achievements**
-Map usage fields to their evidence source.
+
+Usage evidence checklist covering token data, identity and unavailable values.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and the archived October pilot -->
 
 ---
 
@@ -934,19 +1224,26 @@ Map usage fields to their evidence source.
 **Date:** 22/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Cost accounting.
+
+Retrospective review. Cost accounting for coding work needs a clear boundary around the task. Input, cached input and output may use different rates, and a subscription run can leave task-level cash cost unknown.
 
 **Tasks Carried Out Today**
-Review the difference between a rate-based estimate and a subscription run with unknown marginal cost.
+
+Trace the October pilot's cost rules from reported usage to the declared rate basis. Identify where missing cached-input prices or changed model identity prevent a supported cash estimate.
 
 **Key Learnings/Observations**
-An unknown cash amount is more accurate than an estimate without a supported billing basis.
+
+Cost per accepted task depends on both comparable cost data and a credible acceptance record.
 
 **Tools, Equipment, Technology or Techniques Used**
-Cost notes, run records, configuration schema
+
+17 October selection observation, CLI usage fields and declared API rate assumptions.
 
 **Special Achievements**
-Outline cost-basis labels.
+
+Cost accounting outline for reported usage, estimates and unknown cash cost.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and the archived October pilot -->
 
 ---
 
@@ -954,19 +1251,26 @@ Outline cost-basis labels.
 **Date:** 23/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Comparison design.
+
+Retrospective review. A fair coding comparison starts from the same repository state and applies the same review criteria to each candidate patch. The pilot illustrates how a controlled setup can still leave important gaps.
 
 **Tasks Carried Out Today**
-Define what needs to match when comparing agent setups on a coding task.
+
+Use the October pilot to outline a paired comparison with a frozen baseline, matching prompt and equivalent checks. Record review provenance alongside outcome and usage for each run.
 
 **Key Learnings/Observations**
-Matching the task, repository baseline and checks improves the quality of a comparison.
+
+One matched pair can surface practical differences. Repeated trials are needed before drawing a reliable ranking.
 
 **Tools, Equipment, Technology or Techniques Used**
-Git, pilot fixtures, acceptance checks
+
+October comparison plan, Git baselines, run reviews and named checks.
 
 **Special Achievements**
-Draft a comparison protocol.
+
+Paired comparison outline with common inputs and review criteria.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and the archived October pilot -->
 
 ---
 
@@ -974,21 +1278,26 @@ Draft a comparison protocol.
 **Date:** 24/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-The research focused on measuring effective cost for completed coding work.
+
+The 24 October research map framed cost around completed coding work. Its source studies cover routing, context, caching and verification, with results tied to each study's tasks and conditions.
 
 **Tasks Carried Out Today**
-The development record added a local catalog of exact agent, model and deployment configurations with snapshot hashes.
+
+The review summarizes why turns, cache use, retries and rework can change overall cost. It recommends comparing against a fixed baseline and accounting for verification and acceptance.
 
 **Key Learnings/Observations**
-Token prices describe one input to cost. Rework, checks and acceptance matter when comparing completed tasks.
+
+Token volume is only one factor. A comparison needs the quality and cost of the accepted outcome under a defined protocol.
 
 **Tools, Equipment, Technology or Techniques Used**
-Literature review, configuration snapshots, SQLite
+
+24 October literature map and its indexed studies on coding-agent cost and evaluation.
 
 **Special Achievements**
-Configuration snapshots and a cost comparison method documented.
 
-<!-- Evidence: docs/vnext/cost-optimization-literature-2026-10-24.md and docs/vnext/10-node-development-provenance-plan.md -->
+Documented measurement approach for effective cost per accepted task.
+
+<!-- Evidence: docs/vnext/cost-optimization-literature-2026-10-24.md -->
 
 ---
 
@@ -996,19 +1305,26 @@ Configuration snapshots and a cost comparison method documented.
 **Date:** 26/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Evidence catalog.
+
+Retrospective review. A catalog reference is most useful when it identifies the exact observation used in a decision. Public model data and a private coding configuration can remain linked while keeping their source identities explicit.
 
 **Tasks Carried Out Today**
-Review how exact configuration snapshots can be referenced from a coding task plan.
+
+Review how a source-specific catalog identifier could be referenced from a candidate plan. Consider the snapshot or retrieval metadata a reviewer would need to reconstruct the comparison later.
 
 **Key Learnings/Observations**
-A pinned snapshot allows a comparison to be repeated using the configuration reviewed at the time.
+
+A pinned reference preserves the inputs used at review time even when the catalog is refreshed.
 
 **Tools, Equipment, Technology or Techniques Used**
-SQLite, model catalog, TypeScript
+
+17 October selection observation, local SQLite index and public catalog mapping design.
 
 **Special Achievements**
-Map snapshot references in a plan.
+
+Plan outline for linking a candidate to versioned model evidence.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and the archived October pilot -->
 
 ---
 
@@ -1016,19 +1332,26 @@ Map snapshot references in a plan.
 **Date:** 27/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Recommendation criteria.
+
+Retrospective review. The candidate recommendation needs to consider hard restrictions before interpreting observed outcomes. Sparse evidence may support keeping an eligible baseline while further trials are collected.
 
 **Tasks Carried Out Today**
-Review filters for restrictions, historical outcomes and insufficient evidence.
+
+Review how model and projected-cash restrictions interact with exact-profile history. Outline cases for a comparable sample, a missing cost basis and a restricted option.
 
 **Key Learnings/Observations**
-Keeping an eligible baseline or deferring a choice can be appropriate when outcomes are sparse.
+
+Historical outcomes are most useful when the task profile and configuration match the decision being considered.
 
 **Tools, Equipment, Technology or Techniques Used**
-Recommendation logic, local evidence index
+
+October selection notes, SQLite evidence index and local recommendation logic.
 
 **Special Achievements**
-Outline conditions for a recommendation.
+
+Recommendation criteria outlining eligibility and evidence sufficiency.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and the archived October pilot -->
 
 ---
 
@@ -1036,19 +1359,26 @@ Outline conditions for a recommendation.
 **Date:** 28/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Catalog interface.
+
+Retrospective review. A model comparison interface needs search and enough context to interpret each result. Benchmark observations become more readable when the model identity, benchmark source and retrieval date are available.
 
 **Tasks Carried Out Today**
-Review search, model comparisons and evidence details for the model catalog.
+
+Outline a catalog view that lets a user find a candidate, compare relevant fields and open its source evidence. Include a state for unavailable or incomplete observations.
 
 **Key Learnings/Observations**
-Source and retrieval information helps readers interpret differences between catalog records.
+
+Source-aware display helps a reviewer distinguish records with similar model names or differently scoped benchmarks.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js, model catalog, SQLite
+
+October catalog mapping notes, model evidence sources and browser design context.
 
 **Special Achievements**
-Outline useful catalog fields and filters.
+
+Catalog view outline for filters, comparisons and provenance.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and the archived October pilot -->
 
 ---
 
@@ -1056,19 +1386,26 @@ Outline useful catalog fields and filters.
 **Date:** 29/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Catalog refresh.
+
+Retrospective review. Catalog updates must preserve source context so downstream readers can tell when and where a record was retrieved. A refresh design also needs to define how missing records or failures appear.
 
 **Tasks Carried Out Today**
-Review how periodic updates can process records from multiple model information sources.
+
+Outline an update flow using stable source identifiers, import checks and a readable freshness indicator. Identify which observations need their source and retrieval metadata preserved on each refresh.
 
 **Key Learnings/Observations**
-Stable source-specific identifiers help track refreshes and preserve provenance.
+
+Source-specific IDs and dated observations make catalog changes easier to trace and compare.
 
 **Tools, Equipment, Technology or Techniques Used**
-Refresh scripts, SQLite, GitHub Actions
+
+October model evidence design, source identifiers and catalog snapshot concepts.
 
 **Special Achievements**
-Outline refresh and data checks.
+
+Refresh checklist for record identity, freshness and incomplete data.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and the archived October pilot -->
 
 ---
 
@@ -1076,19 +1413,24 @@ Outline refresh and data checks.
 **Date:** 30/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Model research became easier to browse and compare inside the web interface.
+
+The 30 October milestone added a browser model-research surface. Model Atlas brought source-specific records into a searchable view with catalog readers and a repeatable refresh mechanism.
 
 **Tasks Carried Out Today**
-The changes added the Model Atlas, SQLite catalog readers, source-specific APIs and a refresh workflow.
+
+The dated commit added the Atlas interface, SQLite readers, catalog data endpoints and a refresh workflow. The browser could use those records to present model details and comparisons.
 
 **Key Learnings/Observations**
-Published benchmarks need source and freshness labels. They cannot stand in for a workload-specific test.
+
+Catalog benchmarks help with shortlisting when their origin and freshness are visible. Workload-specific quality still requires relevant tests.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js, SQLite, TypeScript, GitHub Actions
+
+Next.js, SQLite, TypeScript, source-specific APIs and GitHub Actions.
 
 **Special Achievements**
-Model Atlas and the catalog refresh workflow integrated.
+
+Model Atlas and its catalog refresh workflow integrated.
 
 <!-- Evidence: Git commit 2545bf3 -->
 
@@ -1098,19 +1440,26 @@ Model Atlas and the catalog refresh workflow integrated.
 **Date:** 31/10/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Catalog verification.
+
+Retrospective review. The Model Atlas milestone gives a concrete catalog output to review. A user should be able to trace each displayed comparison value back to its source and tell when a field is unavailable.
 
 **Tasks Carried Out Today**
-Review catalog test cases for filters, missing values and comparison output.
+
+Review the 30 October catalog implementation for how it handles source labels, retrieval information and missing observations. Outline checks for the display against its underlying records.
 
 **Key Learnings/Observations**
-A public catalog is more reliable when it displays missing values explicitly.
+
+A missing catalog observation has a different meaning from a measured value of zero.
 
 **Tools, Equipment, Technology or Techniques Used**
-TypeScript tests, model catalog UI
+
+30 October Model Atlas commit, SQLite reader and browser comparison surface.
 
 **Special Achievements**
-Outline representative UI and data cases.
+
+Catalog verification checklist for provenance and missing fields.
+
+<!-- Project context: Git commit 2545bf3 and docs/vnext/model-atlas.md -->
 
 ---
 
@@ -1118,19 +1467,26 @@ Outline representative UI and data cases.
 **Date:** 02/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Repository orientation.
+
+Retrospective review. Repository orientation can give a coding agent an initial picture of the project and its boundaries. The first useful facts are often package names, paths, current work state and references to local documentation.
 
 **Tasks Carried Out Today**
-Review what Git and package metadata can provide about a repository's current structure.
+
+Outline the context a planner should collect from the repository before proposing a change. Link each observation to a local source and preserve unresolved ownership questions for review.
 
 **Key Learnings/Observations**
-Source-linked observations make initial project orientation easier to verify.
+
+A source-linked observation can be rechecked after the repository changes. Its scope should be clear to the next reviewer.
 
 **Tools, Equipment, Technology or Techniques Used**
-Git, manifests, CLI
+
+Local Git and repository documentation, with October development workflow context.
 
 **Special Achievements**
-Draft inputs for a repository landscape report.
+
+Orientation outline for packages, source areas and open questions.
+
+<!-- Project context: docs/vnext/development-selection-observation-2026-10-17.md and repository documentation -->
 
 ---
 
@@ -1138,21 +1494,26 @@ Draft inputs for a repository landscape report.
 **Date:** 03/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Repository orientation was added as an entry point for planning AI-assisted development work.
+
+The 3 November tracker documented repository orientation as a planning entry point. It emphasized a source-linked view of the repository and the limits of reconstructing historical AI use.
 
 **Tasks Carried Out Today**
-The landscape report mapped tracked packages, source areas, working-tree state and documented responsibilities.
+
+The tracker and provenance plan describe surveying tracked packages, relevant source areas and working state. The planning record should point readers back to the repository evidence behind those observations.
 
 **Key Learnings/Observations**
-A read-only repository scan can document what exists now. Historical authorship and agent use require separate evidence.
+
+Git and project files can support claims about visible repository state. Historical use of a specific coding agent requires separate records.
 
 **Tools, Equipment, Technology or Techniques Used**
-Git, CLI, repository documentation
+
+3 November project tracker, development provenance plan and Git source references.
 
 **Special Achievements**
-The source-linked development landscape was documented.
 
-<!-- Evidence: PROJECT-TRACKER.md and docs/vnext/10-node-development-provenance-plan.md -->
+Source-linked repository orientation documented as a planning step.
+
+<!-- Evidence: PROJECT-TRACKER.md (3 November planning context) and docs/vnext/10-node-development-provenance-plan.md -->
 
 ---
 
@@ -1160,19 +1521,26 @@ The source-linked development landscape was documented.
 **Date:** 04/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Repository evidence.
+
+Retrospective review. Repository evidence is easier to use when a summary distinguishes what the files show from what a planner infers. A package manifest, source directory and README each describe a different part of the landscape.
 
 **Tasks Carried Out Today**
-Review the landscape output for its treatment of tracked files, package responsibilities and unknowns.
+
+Outline observations a planner can support with specific files or commands. Record unclear responsibilities as questions so they can be resolved before affected implementation work begins.
 
 **Key Learnings/Observations**
-Documented purpose and observed source structure are complementary forms of evidence.
+
+Specific paths and revisions let a reviewer reproduce or update an observation without relying on the summary alone.
 
 **Tools, Equipment, Technology or Techniques Used**
-Development landscape, Git, README
+
+3 November project tracker, Git, package manifests and local documentation.
 
 **Special Achievements**
-Outline interpretation notes for the report.
+
+Repository evidence outline linking assertions to source locations.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1180,19 +1548,26 @@ Outline interpretation notes for the report.
 **Date:** 05/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Phase planning.
+
+Retrospective review. A phase plan turns a broad coding task into a unit of work that can be checked and reviewed. The scope and expected result should be concrete enough to hand off to an agent.
 
 **Tasks Carried Out Today**
-Review how a larger development request can be converted into integrated phases.
+
+Outline a phase with a goal, allowed source areas, prerequisites and named checks. Describe the artifact a reviewer would use to decide whether that phase can close.
 
 **Key Learnings/Observations**
-A phase should have a goal, a bounded change and a condition for completion.
+
+A bounded phase makes it easier to distinguish unfinished work from work that belongs in a later phase.
 
 **Tools, Equipment, Technology or Techniques Used**
-Development plan, CLI, Git
+
+November tracker, local planning documents and development task records.
 
 **Special Achievements**
-Draft a phase contract checklist.
+
+Phase plan outline covering scope, checks and acceptance evidence.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1200,19 +1575,26 @@ Draft a phase contract checklist.
 **Date:** 06/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Phase dependencies.
+
+Retrospective review. Dependencies between phases matter when later work relies on an earlier interface or result. Recording the prerequisite makes it possible to see why a later phase is ready or blocked.
 
 **Tasks Carried Out Today**
-Review how a phase can depend on a previous accepted deliverable.
+
+Describe how to link a downstream phase to the specific accepted result it requires. Include a case where the prerequisite changes and dependent work needs to be reviewed again.
 
 **Key Learnings/Observations**
-A dependency gate can prevent a later task from acting on an incomplete baseline.
+
+A dependency is more actionable when it identifies the earlier artifact, revision or outcome it relies on.
 
 **Tools, Equipment, Technology or Techniques Used**
-Phase plan, Git, development CLI
+
+November tracker and development provenance plan for phase and review boundaries.
 
 **Special Achievements**
-Map phase prerequisites.
+
+Dependency outline with a readiness and staleness example.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1220,19 +1602,26 @@ Map phase prerequisites.
 **Date:** 07/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Review workflow.
+
+Retrospective review. A development review needs enough information to reconstruct the run and understand what the named checks established. Acceptance should identify the patch and the person or role making the decision.
 
 **Tasks Carried Out Today**
-Review what an end-to-end development run needs for an independent review.
+
+Outline a review record combining the plan, baseline, code changes, check results and reviewer decision. Include a state for work that passes a check but still awaits review.
 
 **Key Learnings/Observations**
-The reviewer needs the plan, observed changes and check results together.
+
+A check status and a review decision are separate evidence fields with different meanings.
 
 **Tools, Equipment, Technology or Techniques Used**
-Run record, Git diff, named checks
+
+3 November tracker and the October pilot's plan, run and review artifacts.
 
 **Special Achievements**
-Outline a run review checklist.
+
+Review outline linking the patch, checks and reviewer decision.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1240,19 +1629,26 @@ Outline a run review checklist.
 **Date:** 09/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Baseline handling.
+
+Retrospective review. A known baseline provides the reference for assessing a coding run. Local edits or an unexpected revision can make it hard to attribute a patch to the task being reviewed.
 
 **Tasks Carried Out Today**
-Review how a Git baseline is captured and compared against generated changes.
+
+Trace the baseline fields in the archived October pilot. Outline how to record the starting commit, inspect working state and preserve the patch for comparison.
 
 **Key Learnings/Observations**
-A stable starting revision makes it easier to interpret which files a run changed.
+
+Reproducing a run's starting state makes the resulting changes easier to review and compare across candidates.
 
 **Tools, Equipment, Technology or Techniques Used**
-Git, development CLI, pilot repository
+
+Git revisions, isolated pilot checkouts and archived patch files.
 
 **Special Achievements**
-Outline a baseline verification step.
+
+Baseline checklist for starting state, patch attribution and review.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1260,19 +1656,26 @@ Outline a baseline verification step.
 **Date:** 10/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Agent handoff.
+
+Retrospective review. An agent handoff should explain the task, constraints and verification criteria in a compact form. It should also tell the agent where the relevant project evidence can be found.
 
 **Tasks Carried Out Today**
-Review which prompt, scope and acceptance checks an agent needs for a bounded task.
+
+Sketch a handoff containing the task goal, allowed source areas, required behavior and named tests. Attach references to the project revision and any prerequisite work.
 
 **Key Learnings/Observations**
-A precise handoff reduces ambiguity about what should change and how to verify it.
+
+Useful context makes the expected change more precise while allowing a reviewer to trace each requirement back to the plan.
 
 **Tools, Equipment, Technology or Techniques Used**
-CLI, task plan, Codex handoff
+
+Development plan, 3 November tracker and the October pilot task definition.
 
 **Special Achievements**
-Outline the information in a task handoff.
+
+Agent handoff outline linking scope, evidence and verification.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1280,19 +1683,26 @@ Outline the information in a task handoff.
 **Date:** 11/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Failure and retry handling.
+
+Retrospective review. A failure may occur before a coding agent starts, during a run or during verification. Preserving the original outcome makes any subsequent attempt easier to interpret.
 
 **Tasks Carried Out Today**
-Review how failed attempts should be represented alongside successful runs.
+
+Use the October pilot's recorded startup failure to outline fields for exit status, changed files and observed usage. Define a separate attempt identity for work that starts from a known baseline again.
 
 **Key Learnings/Observations**
-Retry records help explain total effort and preserve the original failure evidence.
+
+A recorded failure can help distinguish a setup problem from a code or check failure during later review.
 
 **Tools, Equipment, Technology or Techniques Used**
-Run records, CLI, named checks
+
+16 October pilot observation, CLI run records and Git baseline information.
 
 **Special Achievements**
-Draft status notes for failed and retried runs.
+
+Failure and retry outline with traceable attempt outcomes.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1300,19 +1710,26 @@ Draft status notes for failed and retried runs.
 **Date:** 12/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Run reader design.
+
+Retrospective review. A run reader can make local development evidence easier to inspect by showing the task, run, changes and review together. It needs to preserve the uncertainty already present in the record.
 
 **Tasks Carried Out Today**
-Review what should be visible when a development record is opened in the browser.
+
+Outline a browser view for the archived pilot's plan and run fields. Describe how it should present missing approval, configured-only identity and unavailable cost alongside available checks.
 
 **Key Learnings/Observations**
-Users should be able to distinguish the configured model from the model identity reported by the tool.
+
+A reader should carry forward the source record's distinctions between observed values and information that was unavailable.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js, development run schema, UI notes
+
+October pilot run JSON, review records and existing Studio import conventions.
 
 **Special Achievements**
-Draft fields for the run record view.
+
+Run-reader outline for evidence, status and incomplete fields.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1320,19 +1737,26 @@ Draft fields for the run record view.
 **Date:** 13/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Demo readability.
+
+Retrospective review. A demonstration of the local workflow benefits from a clear sequence and a small example. The audience needs the task and review criterion before usage totals or detailed run metadata will make sense.
 
 **Tasks Carried Out Today**
-Review how to explain restrictions, choice, execution and review in a short demonstration.
+
+Outline a presentation sequence covering the aim, the approved task, the patch, the checks and the decision. Identify which run details can be opened when a reviewer wants to inspect the source.
 
 **Key Learnings/Observations**
-A demonstration can show why a choice was made by keeping the relevant evidence next to that choice.
+
+A concise summary is easier to verify when it links to the underlying task and run record.
 
 **Tools, Equipment, Technology or Techniques Used**
-Demo notes, CLI workflow
+
+Archived pilot artifacts, development provenance plan and existing Studio review examples.
 
 **Special Achievements**
-Outline an explanation of the four main stages.
+
+Demo outline emphasizing the task and the resulting review evidence.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1340,19 +1764,26 @@ Outline an explanation of the four main stages.
 **Date:** 14/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Demo verification.
+
+Retrospective review. A reproducible demo needs a fixed starting state and an expected result that can be checked during preparation. The archived pilot provides sample artifacts for a successful or incomplete path.
 
 **Tasks Carried Out Today**
-Review which inputs, run records and checks need to be prepared for a repeatable demo.
+
+Outline a rehearsal using a known baseline and the recorded plan, patch and checks. Include a clear status for a check failure or a result awaiting review.
 
 **Key Learnings/Observations**
-A repeatable starting state reduces the chance of confusing setup issues with workflow failures.
+
+A rehearsal checklist is more useful when it covers both the expected path and a representative interruption.
 
 **Tools, Equipment, Technology or Techniques Used**
-Pilot fixture, Git, demo script
+
+Git baseline, October pilot artifacts, local CLI and named check outputs.
 
 **Special Achievements**
-Draft a demo readiness checklist.
+
+Rehearsal checklist for prerequisites, checks and fallback states.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1360,19 +1791,26 @@ Draft a demo readiness checklist.
 **Date:** 16/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Presentation preparation.
+
+Retrospective review. A presentation can show AnvilMark's shift from application-model decisions toward evidence for coding-agent selection. One representative workflow gives the audience a way to connect that direction to concrete project work.
 
 **Tasks Carried Out Today**
-Review available workflow examples and identify the shortest route to showing a reviewable result.
+
+Sketch a walkthrough covering repository context, task planning, the coding run and review. Use the October pilot and November tracker as examples for showing how decisions and outcomes are recorded.
 
 **Key Learnings/Observations**
-A single concrete task makes it easier to explain the relationship between the plan and the recorded result.
+
+The walkthrough should keep the project's documented capability and proposed follow-on work clear at every step.
 
 **Tools, Equipment, Technology or Techniques Used**
-Project tracker, CLI demo, presentation notes
+
+3 November tracker, October pilot evidence and development workflow documentation.
 
 **Special Achievements**
-Outline the project walkthrough.
+
+Presentation outline linking project direction to a recorded development example.
+
+<!-- Project context: PROJECT-TRACKER.md (3 November planning context) and the archived October pilot -->
 
 ---
 
@@ -1380,21 +1818,26 @@ Outline the project walkthrough.
 **Date:** 17/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-The work focused on making the local development workflow easier to demonstrate.
+
+The 17 November commits turned the development workflow into a more integrated local tour. They connected repository orientation, phase contracts, handoff, named checks and review around a representative pilot.
 
 **Tasks Carried Out Today**
-The pilot added integrated phase plans, named checks, review gates and a demo tour. The website audit selected a visual direction.
+
+The implementation added landscape and phase handling, expanded development tests and refined the scripted tour. The phase workflow tracks prerequisites and records reviewed closure before dependent work proceeds.
 
 **Key Learnings/Observations**
-A phase should record its scope, review criteria and dependencies so the next phase starts from an accepted result.
+
+A review gate carries more context when it binds an accepted outcome to its phase and baseline.
 
 **Tools, Equipment, Technology or Techniques Used**
-TypeScript, Codex CLI, Git, design audit
+
+TypeScript CLI, Git, development tests, example check and scripted tour.
 
 **Special Achievements**
-The development tour and phase workflow were integrated.
 
-<!-- Evidence: Git commits f37039b and 2f65e3d and docs/design/PRODUCT_AUDIT.md -->
+Repository orientation and phase workflow integrated into the local tour.
+
+<!-- Evidence: Git commits f37039b and 2f65e3d -->
 
 ---
 
@@ -1402,19 +1845,26 @@ The development tour and phase workflow were integrated.
 **Date:** 18/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Draft for confirmation — Web handoff review.
+
+Retrospective review. A browser handoff can make a local run easier to inspect for people who did not execute the CLI workflow. The viewer needs a clear link to the record and readable handling when a file is incomplete.
 
 **Tasks Carried Out Today**
-Review the browser experience for opening a local development record and reading its results.
+
+Use the existing development tour and run records to outline a view for task, checks and review. Identify useful states for valid, unsupported or incomplete input.
 
 **Key Learnings/Observations**
-A local file viewer should report unsupported records clearly and retain context on a failed import.
+
+Import errors are easier to resolve when the view explains which field or record type needs attention.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js, JSON parsing, run-reader design
+
+17 November local tour, archived run JSON and Studio import conventions.
 
 **Special Achievements**
-Outline viewer states and validation cases.
+
+Viewer state outline for record validation and readable review.
+
+<!-- Project context: Git commits f37039b and 2f65e3d and the archived October pilot -->
 
 ---
 
@@ -1422,20 +1872,25 @@ Outline viewer states and validation cases.
 **Date:** 19/11/2026
 
 **MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
-Presentation feedback pointed to a simpler web flow for people who found the CLI-led demonstration hard to follow.
+
+The 19 November update added a browser reader for local development records as the presentation direction moved toward a more accessible web flow. The reader let viewers inspect the record without running the CLI demonstration.
 
 **Tasks Carried Out Today**
-The project changes added a browser run-record reader. The next web flow was scoped around prompt intake, model choice, task breakdown, cost estimates and local export.
+
+The dated commit records the workspace reader, web design changes and development workflow updates. Follow-on planning outlined prompt intake, model alternatives, task breakdown, cost estimates and local export.
 
 **Key Learnings/Observations**
-A model recommendation needs a reason and alternatives. Estimated usage, observed usage and billing need distinct labels.
+
+A model recommendation needs an explanation and visible alternatives. Usage estimates, observed tokens and billing each carry different evidence.
 
 **Tools, Equipment, Technology or Techniques Used**
-Next.js, TypeScript, Git, presentation feedback
+
+Next.js, TypeScript, Git, run-record examples and the browser reader tests.
 
 **Special Achievements**
-The run reader was recorded and the next web flow outlined.
 
-<!-- Evidence: Git commit 4028a41 and AnvilMark presentation planning -->
+Browser run reader recorded, with follow-on web planning outlined.
+
+<!-- Evidence: Git commit 4028a41 and the previous logbook's presentation planning notes -->
 
 ---

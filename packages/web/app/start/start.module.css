@@ -1,0 +1,195 @@
+.capabilityGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 36px;
+}
+
+.capabilityCard {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 20px 20px 22px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.capabilityCard strong {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.capabilityCard p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.capabilityTag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--forest);
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.stickyAside {
+  position: sticky;
+  top: 28px;
+}
+
+.matrixPreview {
+  margin-top: 24px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.matrixHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.matrixHeader strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.matrixRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.matrixRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+}
+
+.matrixRow:last-child {
+  border-bottom: 0;
+}
+
+.matrixIdentity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.matrixModel {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.matrixScope {
+  padding: 2px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.matrixStats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11.5px;
+}
+
+.statPass {
+  color: var(--forest);
+  font-weight: 500;
+}
+
+.statMuted {
+  color: var(--muted);
+}
+
+.bridgeRoutes {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bridgeRouteItem {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 13px 15px;
+  display: grid;
+  gap: 5px;
+}
+
+.bridgeRouteItem code {
+  font-family: var(--font-mono), monospace;
+  font-size: 11.5px;
+  color: var(--forest);
+}
+
+.bridgeRouteItem span {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+@media (max-width: 1080px) {
+  .capabilityGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .capabilityGrid,
+  .bridgeRoutes {
+    grid-template-columns: 1fr;
+  }
+
+  .stickyAside {
+    position: static;
+  }
+}

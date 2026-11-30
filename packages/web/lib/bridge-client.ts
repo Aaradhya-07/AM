@@ -78,6 +78,36 @@ export interface BridgeSyncSnapshot {
   drift: ArchitectureDriftReport | null;
 }
 
+export const BridgeCalibrateResultSchema = z.object({
+  calibration: z.object({
+    repoName: z.string().trim().min(1).max(240),
+    dryRun: z.boolean(),
+    commits: z.array(
+      z.object({
+        commitSha: z.string(),
+        subject: z.string(),
+        taskCategory: z.string(),
+        pathPrefix: z.string().optional(),
+      }),
+    ),
+    trials: z.array(
+      z.object({
+        commitSha: z.string(),
+        subject: z.string(),
+        model: z.string(),
+        taskCategory: z.string(),
+        pathPrefix: z.string().optional(),
+        passed: z.boolean(),
+        attempts: z.number(),
+        reworkRatio: z.number(),
+      }),
+    ),
+  }),
+  outcomes: RepoOutcomesSummarySchema,
+});
+
+export type BridgeCalibrateResult = z.infer<typeof BridgeCalibrateResultSchema>;
+
 export type BridgeLiveEvent =
   | {
       type: "slice_status";
@@ -96,6 +126,10 @@ export type BridgeLiveEvent =
   | {
       type: "drift_updated";
       data: ArchitectureDriftReport;
+    }
+  | {
+      type: "outcomes_updated";
+      data: RepoOutcomesSummary;
     };
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -298,6 +332,34 @@ export async function verifySliceOverBridge(
   return SliceVerificationReportSchema.parse(raw);
 }
 
+export async function triggerBridgeCalibration(
+  config: BridgeConnectionConfig,
+  options?: {
+    models?: readonly string[];
+    endpoint?: string;
+    limit?: number;
+    dryRun?: boolean;
+    runChecks?: boolean;
+  },
+): Promise<BridgeCalibrateResult> {
+  const raw = await bridgeFetchJson(config, "/v1/calibrate", {
+    method: "POST",
+    body: JSON.stringify({
+      ...(options?.models && options.models.length > 0
+        ? { models: [...options.models] }
+        : {}),
+      ...(options?.endpoint ? { endpoint: options.endpoint } : {}),
+      ...(options?.limit !== undefined ? { limit: options.limit } : {}),
+      ...(options?.dryRun !== undefined ? { dryRun: options.dryRun } : {}),
+      ...(options?.runChecks !== undefined
+        ? { runChecks: options.runChecks }
+        : {}),
+    }),
+    timeoutMs: 240_000,
+  });
+  return BridgeCalibrateResultSchema.parse(raw);
+}
+
 export function subscribeBridgeEvents(
   config: BridgeConnectionConfig,
   onEvent: (event: BridgeLiveEvent) => void,
@@ -399,9 +461,26 @@ export function subscribeBridgeEvents(
     }
   };
 
+  const handleOutcomesUpdated = (event: MessageEvent) => {
+    try {
+      const parsed = RepoOutcomesSummarySchema.safeParse(
+        JSON.parse(String(event.data)),
+      );
+      if (parsed.success) {
+        onEvent({ type: "outcomes_updated", data: parsed.data });
+      }
+    } catch {
+      // Ignore malformed outcomes payload.
+    }
+  };
+
   source.addEventListener("slice_status", handleSliceStatus as EventListener);
   source.addEventListener("plan_applied", handlePlanApplied as EventListener);
   source.addEventListener("drift_updated", handleDriftUpdated as EventListener);
+  source.addEventListener(
+    "outcomes_updated",
+    handleOutcomesUpdated as EventListener,
+  );
   source.onerror = () => {
     if (source && source.readyState === EventSource.CLOSED) {
       onDisconnect?.();

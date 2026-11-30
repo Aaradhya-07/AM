@@ -33,7 +33,7 @@ without pauses, and `--keep` preserves the temporary example for inspection.
 - `packages/contract` — frozen Zod schemas, inferred TypeScript types, and validated fixture loading.
 - `packages/engine` — the recommendation-engine boundary, rule stubs, and pricing-provider stub.
 - `packages/mcp` — the project server with eight default read-only tools and opt-in agent draft, option proposal, public model research, and comparison tools, plus the preserved historical audit server with three placeholder tools.
-- `packages/web` — hardware sizing playground, real Atlas code-to-contract checks, and Studio review-bundle inspection.
+- `packages/web` — conversational planning, model research, and development record inspection.
 - `fixtures` — realistic `AuditResult` examples shared by tests, the engine stub, MCP, and web.
 - `docs` — product context and briefs.
 
@@ -53,7 +53,7 @@ The [research archive](docs/research/README.md) preserves the full dated record 
 
 The historical cost-audit scaffold and `packages/contract` version `0.1.0` remain separate from the implemented project contract at `0.1.0-draft.5`. The original August 20, 2026 ratification was acknowledged by Anurag, Navaneeth and Aaradhya. Later amendments were accepted by Anurag under separate, decision-specific exceptions: amendments 1–4 in [document 07](docs/vnext/07-schema-amendment-proposal.md), amendments 6–7 and M3 scope in [document 08](docs/vnext/08-milestone-3-scope-proposal.md), and amendments 8–9 and M4 interpretations in [document 09](docs/vnext/09-milestone-4-architecture-amendment-proposal.md). No later approval is attributed to the other two. Amendment 5 and structured evidence requests remain deferred.
 
-Milestones 1–6 are reviewed and merged. The M6 corrections were pushed to `main` at `078fcb58`; see the [verification record](docs/vnext/milestones/06-correction-record.md). M7 installation, onboarding and workflow tooling are implemented, verified and merged into `main`. Real-project approval and actual agent consumption remain separate acceptance work; full M7 acceptance is still open. Start with [`QUICKSTART.md`](QUICKSTART.md), the [guided Atlas workshop](docs/vnext/milestones/07-guided-workshop.md), or the [M7 record](docs/vnext/milestones/07-onboarding-record.md).
+Milestones 1–6 are reviewed and merged. The M6 corrections were pushed to `main` at `078fcb58`; see the [verification record](docs/vnext/milestones/06-correction-record.md). M7 installation, onboarding and workflow tooling are implemented, verified and merged into `main`. Real-project approval and actual agent consumption remain separate acceptance work; full M7 acceptance is still open. Start with [`QUICKSTART.md`](QUICKSTART.md) or the [M7 record](docs/vnext/milestones/07-onboarding-record.md).
 
 ## Quickstart
 
@@ -62,24 +62,16 @@ The reproduced onboarding path uses Node.js 24 and pnpm 11.16.0. See [`QUICKSTAR
 ```sh
 node scripts/setup.mjs
 node scripts/doctor.mjs
-pnpm run workshop --help
+pnpm demo:development
 ```
 
-### Run the offline Atlas replay
-
-Run the automated eight-stage fixture replay:
-
-```sh
-pnpm demo:atlas
-```
-
-Use the local workflow (see [`packages/cli/README.md`](packages/cli/README.md) and the [replay walkthrough](docs/vnext/milestones/07-atlas-walkthrough.md)):
+Use the local workflow (see the [CLI guide](packages/cli/README.md)):
 
 ```sh
 node packages/cli/bin/anvilmark.mjs help
 ```
 
-Run the playground and open `/playground`:
+Start the website and open `/beta` to plan a change:
 
 ```sh
 pnpm dev:web
@@ -98,4 +90,4 @@ pnpm verify:mcp-project
 
 ## Scope
 
-The implemented local workflow covers decision contracts, evidence adapters, architecture views, read-only project context, and deterministic TypeScript/JavaScript repository scanning. `anvilmark inventory` reports what AI a repository uses without a project at all, and `anvilmark scan draft-config` drafts the declaration file a project needs. Bounded provider/model and declared data-flow conformance checks are implemented; their scope is described in [`packages/conformance/README.md`](packages/conformance/README.md). Hardware sizing, bounded local/SSH probing, explicit local evidence attachment, and per-device planning are implemented in the CLI, playground, and Studio; see [the supported scope](packages/hardware-sizing/README.md). Caller-supplied calibration remains advisory. Remote self-hosted attachment, multi-node/offload placement, and target benchmarking remain outside the supported profiles. The historical recommendation engine remains a scaffold. The project does not provide hosted intelligence, authentication or deployment; persistence remains in local `.anvilmark/` project files.
+The implemented local workflow covers decision contracts, evidence adapters, architecture views, read-only project context, and deterministic TypeScript/JavaScript repository scanning. `anvilmark inventory` reports what AI a repository uses without a project at all, and `anvilmark scan draft-config` drafts the declaration file a project needs. Bounded provider/model and declared data-flow conformance checks are implemented; their scope is described in [`packages/conformance/README.md`](packages/conformance/README.md). Hardware sizing, bounded local/SSH probing, explicit local evidence attachment, and per-device planning are implemented in the CLI; see [the supported scope](packages/hardware-sizing/README.md). Caller-supplied calibration remains advisory. Remote self-hosted attachment, multi-node/offload placement, and target benchmarking remain outside the supported profiles. The historical recommendation engine remains a scaffold. The project does not provide hosted intelligence, authentication or deployment; persistence remains in local `.anvilmark/` project files.

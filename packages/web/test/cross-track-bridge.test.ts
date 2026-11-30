@@ -12,6 +12,7 @@ import {
   fetchBridgeDrift,
   parseBridgePairingInput,
   syncAllFromBridge,
+  triggerBridgeCalibration,
   verifySliceOverBridge,
 } from "../lib/bridge-client";
 import type { GeneratedPlan } from "../lib/planner";
@@ -219,6 +220,17 @@ describe("Cross-Track Wire Integration: Track A Studio Client <-> Track B Local 
       const drift = await fetchBridgeDrift(paired.config);
       expect(drift.schemaVersion).toBe("anvilmark.drift-report.v1");
       expect(drift.status).toBe("aligned");
+
+      // 7. 1-click Repository Calibration dry-run over live bridge
+      const calRes = await triggerBridgeCalibration(paired.config, {
+        dryRun: true,
+        limit: 3,
+      });
+      expect(calRes.calibration.dryRun).toBe(true);
+      expect(calRes.calibration.repoName).toBe("cross-track-demo");
+      expect(calRes.outcomes.schemaVersion).toBe(
+        "anvilmark.outcomes-summary.v1",
+      );
     } finally {
       await bridge.close();
     }

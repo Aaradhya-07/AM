@@ -1121,11 +1121,9 @@ for the exact supported provider/model and sanitizer checks, declaration
 assumptions, and limits. It does not provide whole-program privacy or runtime
 network enforcement.
 
-## Review bundles for Studio
+## Export review bundles
 
-`anvilmark export` writes `.anvilmark/review-bundle.json` for
-[ANVILMARK Studio](https://anvilmark.vercel.app/studio), which verifies and
-displays it entirely in the browser:
+`anvilmark export` writes `.anvilmark/review-bundle.json` for inspecting or sharing an application-contract review:
 
 ```sh
 anvilmark check
@@ -1137,7 +1135,7 @@ Export first rechecks the stored report and scan the same way `check --check`
 and `scan --check` do:
 
 - A tampered or unreadable report, or a stale one, is refused. `--allow-stale`
-  exports a stale report marked `stale` with its reasons; Studio shows them.
+  exports a stale report marked `stale` with its reasons.
 - A stale or unreadable scan is left out with the reason, since the report does
   not depend on it.
 - `--require-report` fails unless a current report is included. Use it in CI.
@@ -1150,9 +1148,5 @@ in total) or contains a recognisable credential.
 `--shareable` removes owners, repository roots and bindings, approver and
 exception identities, evidence locators, and integration credential references
 and data directories from the contract, and lists each removed path. Code
-locations are kept. The contract hash is taken before removal, so Studio cannot
-recheck it for a shareable bundle. Bundle hashes show the content is unchanged
+locations are kept. The contract hash is taken before removal, so verifying it requires the original contract. Bundle hashes show the content is unchanged
 since export; they do not show who exported it.
-
-`scripts/export-review-bundle-fixtures.mjs` regenerates the synthetic bundles
-used by the web tests; CI runs it with `--check`.

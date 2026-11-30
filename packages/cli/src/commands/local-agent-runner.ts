@@ -234,9 +234,9 @@ Rules:
       },
       { role: "user", content: params.userPrompt },
     ],
-    max_tokens: 4096,
     ...(useStrictSchema
       ? {
+          max_tokens: 4096,
           response_format: {
             type: "json_schema",
             json_schema: {

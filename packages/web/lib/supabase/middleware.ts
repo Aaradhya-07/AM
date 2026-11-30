@@ -16,7 +16,7 @@ export async function updateSession(request: NextRequest) {
     callbackUrl.searchParams.set("code", code);
     const next =
       request.nextUrl.pathname === "/" || request.nextUrl.pathname === "/login"
-        ? "/dashboard"
+        ? "/workspace"
         : request.nextUrl.pathname;
     callbackUrl.searchParams.set("next", next);
     return NextResponse.redirect(callbackUrl);

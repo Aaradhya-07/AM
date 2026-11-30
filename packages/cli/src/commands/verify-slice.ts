@@ -349,6 +349,7 @@ async function conformance(
     }
   }
   if (
+    (bundle.plan.flows.length > 0 || contract.expectedBoundaries.length > 0) &&
     [...changed.safe].some((path) => /\.(?:[cm]?[jt]sx?|py|go|rs)$/.test(path))
   ) {
     for (const edge of observeArchitecture(root)) {

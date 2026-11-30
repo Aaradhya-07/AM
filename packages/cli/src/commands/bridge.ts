@@ -21,6 +21,7 @@ import {
 } from "./common.js";
 import { measureDrift } from "./drift.js";
 import { exportRepoContext } from "./export-context.js";
+import { runRepoCalibration } from "./calibrate-repo.js";
 import { aggregateOutcomes, outcomesRepoName } from "./outcomes.js";
 import {
   ACTIVE_PLAN,
@@ -41,8 +42,23 @@ const VerifyRequest = z.strictObject({
   sliceId: SliceId,
   runChecks: z.boolean().optional(),
 });
+const CalibrateRequest = z.strictObject({
+  models: z
+    .array(z.string().trim().min(1).max(120))
+    .min(1)
+    .max(8)
+    .optional(),
+  endpoint: z.string().trim().url().max(500).optional(),
+  limit: z.number().int().min(1).max(15).optional(),
+  dryRun: z.boolean().optional(),
+  runChecks: z.boolean().optional(),
+});
 
-type Event = "slice_status" | "plan_applied" | "drift_updated";
+type Event =
+  | "slice_status"
+  | "plan_applied"
+  | "drift_updated"
+  | "outcomes_updated";
 
 interface BridgeOptions {
   root: string;
@@ -298,6 +314,35 @@ export async function startBridge(options: BridgeOptions) {
         } finally {
           response.off("close", disconnect);
         }
+        break;
+      }
+      case "POST /v1/calibrate": {
+        const rawBody = await readBody(request);
+        const parsed = CalibrateRequest.safeParse(rawBody);
+        if (!parsed.success)
+          throw new HttpError(400, "Invalid repository calibration request.");
+        if (parsed.data.endpoint) {
+          const endpointUrl = new URL(parsed.data.endpoint);
+          if (!["http:", "https:"].includes(endpointUrl.protocol))
+            throw new HttpError(400, "Calibration endpoint must use HTTP(S).");
+        }
+        request.socket.setTimeout(0);
+        const resolvedEndpoint =
+          parsed.data.endpoint ??
+          process.env.ANVILMARK_PLANNER_ENDPOINT ??
+          "http://100.88.244.77:8080/v1/chat/completions";
+        const calibration = await runRepoCalibration({
+          root,
+          models: parsed.data.models ?? ["qwen3-coder-30b-a3b", "qwen3.5-9b"],
+          endpoint: resolvedEndpoint,
+          limit: parsed.data.limit ?? 3,
+          dryRun: parsed.data.dryRun ?? false,
+          runChecks: parsed.data.runChecks ?? false,
+          clock,
+        });
+        const outcomes = await aggregateOutcomes(root, clock());
+        respond(response, 200, { calibration, outcomes });
+        emit("outcomes_updated", outcomes);
         break;
       }
       case "GET /v1/events":

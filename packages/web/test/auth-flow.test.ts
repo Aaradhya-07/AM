@@ -76,10 +76,10 @@ describe("OAuth callback", () => {
     });
 
     const response = await GET(
-      new Request("https://example.com/auth/callback?code=abc&next=%2Fstudio"),
+      new Request("https://example.com/auth/callback?code=abc&next=%2Fbeta"),
     );
     expect(auth.exchangeCodeForSession).toHaveBeenCalledExactlyOnceWith("abc");
-    expect(response.headers.get("location")).toBe("https://example.com/studio");
+    expect(response.headers.get("location")).toBe("https://example.com/beta");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
 
     const unsafe = await GET(
@@ -88,7 +88,7 @@ describe("OAuth callback", () => {
       ),
     );
     expect(unsafe.headers.get("location")).toBe(
-      "https://example.com/dashboard",
+      "https://example.com/workspace",
     );
   });
 

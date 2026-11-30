@@ -211,7 +211,22 @@ it("serves ui://anvilmark/cockpit.html MCP App resource and executes prepare_pla
     const calibratedSlice = todoLock.result.structuredContent.slices[0];
     expect(calibratedSlice.model).toBe("gpt-6.1-sol");
     expect(calibratedSlice.alternatives[0].model).toBe("gpt-6-luna");
+
+    // 7. Verify calibrate_repository dry-run via MCP stdio
+    const cal = await client.request("tools/call", {
+      name: "calibrate_repository",
+      arguments: {
+        dry_run: true,
+        limit: 3,
+      },
+    });
+    expect(cal.result.isError).toBeUndefined();
+    expect(cal.result.structuredContent.ok).toBe(true);
+    expect(cal.result.structuredContent.calibration.dryRun).toBe(true);
+    expect(cal.result.structuredContent.outcomes.schemaVersion).toBe(
+      "anvilmark.outcomes-summary.v1",
+    );
   } finally {
     await client.close();
   }
-});
+}, 15_000);

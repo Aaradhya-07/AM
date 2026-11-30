@@ -2,6 +2,8 @@
 
 Updated: 2026-10-14
 
+> The browser demo and review-bundle walkthrough below describe retired screens. Use the [current quickstart](../QUICKSTART.md) for the live planning workflow.
+
 ## What the new entry does
 
 The site root is the landing page, with **Create a contract** leading to `/demo`. The editor starts with empty project fields; the support triage sample is optional. A visitor can record one project idea, one AI workload, an input data boundary, a draft architecture path, optional usage/budget/quality target, and two or more candidate model paths. Four sourced model starters fill exact model IDs and deployment details; a custom model remains possible. The comparison shows declared deployment facts and missing evidence. An optional lookup fetches published evaluations for an exact Hugging Face `publisher/model` ID through a read-only website endpoint. **It does not rank, measure, select, or approve a model.** Download creates a draft.5 JSON contract in the browser; draft form data is not sent to the website server. A lookup sends only the requested public model ID.

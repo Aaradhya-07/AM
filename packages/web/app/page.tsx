@@ -6,44 +6,74 @@ import { SiteFooter } from "./components/site-footer";
 import { SiteHeader } from "./components/site-header";
 import styles from "./home.module.css";
 
+const heroSpecs = [
+  "1–12 Proportional Vertical DAG Slices",
+  "2-Option Repo-Calibrated Model Router",
+  "Git History Back-Testing",
+  "Live 127.0.0.1 Bridge & MCP Cockpit",
+] as const;
+
 const benefits = [
   {
-    title: "Get the architecture right early",
+    title: "Right-sized vertical slices, never generic templates",
     description:
-      "Compare approaches against your existing stack, requirements, and constraints. See what the plan recommends, why it fits, and which trade-offs you’re accepting before code is written.",
+      "Clarify high-leverage domain forks first, then decompose work by shippable capability—from a 2-slice micro fix to a 12-slice distributed system with parallel DAG waves.",
   },
   {
-    title: "Use fewer tokens on each task",
+    title: "Models learned on your actual repository",
     description:
-      "Give your agent a focused prompt with the context, dependencies, and checks for the task at hand. It can work through one small change at a time with less repeated context.",
+      "Back-test candidate models against your real Git commits in isolated worktrees. Hierarchical Empirical Bayes and a GPU-trained neural router learn which model wins per package.",
   },
   {
-    title: "Control AI costs over time",
+    title: "Mindful frontier power without wasted burn",
     description:
-      "Match models to the difficulty of each task and the tools you already pay for. Review token and API cost estimates before you run the plan so you can see where a cheaper model makes sense.",
+      "Every slice gives you two calibrated model choices—deploying frontier reasoning where concurrency or security demands it, balanced workhorses on real features, and $0 local OSS on bounded slices.",
   },
   {
-    title: "Cut avoidable rework",
+    title: "Contract-jailed execution & live Drift Radar",
     description:
-      "Agree on what’s in scope, what depends on what, and how to verify each task. Review smaller changes as they’re completed so mistakes are easier to catch and fix.",
+      "Compile deterministic allowedGlobs, .env* secret blocks, check gates, and cross-vendor reviewers into CLAUDE.md, AGENTS.md, Cursor rules, and the live MCP Cockpit.",
   },
 ];
 
+const enginePillars = [
+  {
+    title: "3-Level Empirical Bayes + Neural Router (99.7% rank accuracy)",
+    detail:
+      "Blends stack fingerprints, repository-wide pass/rework history, and package-specific outcomes (e.g. packages/web vs packages/cli) in under 0.02ms.",
+  },
+  {
+    title: "Side-by-side 2-Option Model Picker on every slice",
+    detail:
+      "Compare Option 1 (Recommended) against Option 2 (Quality step-up, leaner fast tier, or self-hosted Qwen/Gemma on your GPU) and switch with one click.",
+  },
+  {
+    title: "Multimodal wireframes + zero-copy local bridge",
+    detail:
+      "Drop UI screenshots or architecture diagrams into the planner—even on self-hosted vision GGUFs—and apply or verify slices live over 127.0.0.1.",
+  },
+] as const;
+
 const workflow = [
   {
-    title: "Describe what you want to build",
+    title: "Clarify ideas & wireframes",
     description:
-      "Start with an idea or a change to an existing project. Share what you use today and answer follow-up questions about what you need.",
+      "Describe a feature, attach UI mockups, or sync your local repo over 127.0.0.1. Answer 2–4 targeted architectural fork questions.",
   },
   {
-    title: "Review your build plan",
+    title: "Inspect DAG & 2 model picks",
     description:
-      "Check the proposed architecture, task order, model recommendations, and token estimates. Refine the plan before you start coding.",
+      "Review explicit architecture trade-offs, parallelizable vertical slices, token budgets, and two quality-calibrated model options per slice.",
   },
   {
-    title: "Build with your coding agent",
+    title: "Hand off via Bridge or MCP",
     description:
-      "Download the plan or copy the full brief or an individual task prompt. Use it in your project with Codex, Claude Code, or Cursor.",
+      "Apply in one click to Antigravity, Codex, Claude Code, Cursor, or your local OSS runner with file-glob contracts locked.",
+  },
+  {
+    title: "Verify & compound win-rates",
+    description:
+      "Gate every slice against scope globs and trust-boundary Drift Radar. Verified outcomes feed back into your repo’s routing priors.",
   },
 ];
 
@@ -62,23 +92,38 @@ export default function HomePage() {
       <main className={styles.main} tabIndex={-1} id="main">
         <section className={styles.hero} aria-labelledby="home-heading">
           <div className={`alpha-shell ${styles.heroCopy}`}>
+            <span className={styles.heroEyebrow}>
+              Architecture · Empirical Model Routing · Slice Contracts
+            </span>
             <h1 id="home-heading">
               From idea to <br />
-              <em>build plan.</em>
+              <em>calibrated build.</em>
             </h1>
             <p>
-              AnvilMark plans what your coding agent will build. Turn an idea or
-              a software change into an architecture, a task breakdown, and
-              model picks for each step.
+              AnvilMark turns rough software ideas and wireframes into locked
+              architecture decisions, right-sized vertical DAG slices, two
+              repo-calibrated model picks per step, and enforceable agent
+              contracts.
             </p>
-            <Link href="/beta" className={styles.primaryAction}>
-              Try the planner <span aria-hidden="true">↗</span>
-            </Link>
+            <div className={styles.heroActions}>
+              <Link href="/beta" className={styles.primaryAction}>
+                Try the planner <span aria-hidden="true">↗</span>
+              </Link>
+              <Link href="/start" className={styles.secondaryAction}>
+                Work locally <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            <ul className={styles.heroSpecs} aria-label="Platform highlights">
+              {heroSpecs.map((spec) => (
+                <li key={spec}>{spec}</li>
+              ))}
+            </ul>
           </div>
           <a className={styles.methodLink} href="#why-anvilmark">
             Why plan first? <span aria-hidden="true">↓</span>
           </a>
         </section>
+
         <div className={styles.details}>
           <section
             id="why-anvilmark"
@@ -97,6 +142,96 @@ export default function HomePage() {
               ))}
             </ul>
           </section>
+
+          <section
+            id="engine"
+            className={`alpha-shell ${styles.showcase}`}
+            aria-labelledby="engine-heading"
+          >
+            <div className={styles.showcaseCopy} data-alpha-reveal>
+              <span className={styles.showcaseEyebrow}>
+                REPO-SPECIFIC INTELLIGENCE
+              </span>
+              <h2 id="engine-heading">
+                Routed to <em>your codebase,</em> not guesswork.
+              </h2>
+              <p className={styles.showcaseLead}>
+                Stop burning specialist frontier quota on Todo CRUD—or starving
+                tricky auth and concurrency slices with weak models. AnvilMark
+                learns from your Git history and verified slice outcomes.
+              </p>
+              <ul className={styles.pillarList}>
+                {enginePillars.map((pillar) => (
+                  <li key={pillar.title}>
+                    <strong>{pillar.title}</strong>
+                    <span>{pillar.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div
+              className={styles.previewShell}
+              data-alpha-reveal
+              aria-label="Example calibrated slice card"
+            >
+              <div className={styles.previewTop}>
+                <span className={styles.previewBadge}>
+                  SLICE 02 · WAVE 2 · FEATURE_INTEGRATION
+                </span>
+                <span className={styles.previewStatus}>
+                  Drift Radar: Aligned ✓
+                </span>
+              </div>
+
+              <div className={styles.previewSliceHead}>
+                <h3>Keyset Cursor Pagination for Audit Events</h3>
+                <p>
+                  Replace O(N) OFFSET scans in packages/api with an indexed{" "}
+                  (created_at DESC, id DESC) cursor and regression suite.
+                </p>
+              </div>
+
+              <div className={styles.previewOptionsGrid}>
+                <div className={styles.previewOptionPrimary}>
+                  <div className={styles.previewOptionMeta}>
+                    <span>● Option 1 · Recommended</span>
+                    <span>~$0.05</span>
+                  </div>
+                  <strong>Claude Sonnet 5.5</strong>
+                  <p>
+                    Proven 11/12 first-pass (92%) in packages/api with 8% line
+                    rework. Balanced workhorse without specialist overkill.
+                  </p>
+                </div>
+
+                <div className={styles.previewOptionSecondary}>
+                  <div className={styles.previewOptionMeta}>
+                    <span>○ Option 2 · Local GPU</span>
+                    <span>$0.00</span>
+                  </div>
+                  <strong>Qwen 3 Coder 30B</strong>
+                  <p>
+                    Proven 6/7 first-pass (86%) on repo backend slices via
+                    am-server when conserving cloud subscription quota.
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.previewContractBar}>
+                <span>
+                  Scope: <code>packages/api/**</code>
+                </span>
+                <span>
+                  Blocked: <code>.env*</code>
+                </span>
+                <span>
+                  Reviewer: <code>openai</code>
+                </span>
+              </div>
+            </div>
+          </section>
+
           <section
             id="the-method"
             className={`alpha-shell ${styles.workflow}`}
@@ -120,6 +255,7 @@ export default function HomePage() {
               ))}
             </ol>
           </section>
+
           <section
             className={`alpha-shell ${styles.closing}`}
             aria-labelledby="start-heading"
@@ -127,9 +263,18 @@ export default function HomePage() {
             <h2 id="start-heading" data-alpha-reveal>
               Plan your <em>next build.</em>
             </h2>
-            <Link href="/beta" className={styles.primaryAction}>
-              Try the planner <span aria-hidden="true">↗</span>
-            </Link>
+            <p data-alpha-reveal>
+              Start in the browser studio or connect your local Git repository
+              over loopback and MCP in under a minute.
+            </p>
+            <div className={styles.heroActions} data-alpha-reveal>
+              <Link href="/beta" className={styles.primaryAction}>
+                Try the planner <span aria-hidden="true">↗</span>
+              </Link>
+              <Link href="/start" className={styles.secondaryAction}>
+                Set up local control plane <span aria-hidden="true">→</span>
+              </Link>
+            </div>
           </section>
         </div>
       </main>

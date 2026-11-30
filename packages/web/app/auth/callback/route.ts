@@ -7,7 +7,7 @@ function safeNextPath(value: string | null, origin: string): string {
     value.startsWith("//") ||
     value.includes("\\")
   ) {
-    return "/dashboard";
+    return "/workspace";
   }
   try {
     const destination = new URL(value, origin);
@@ -20,7 +20,7 @@ function safeNextPath(value: string | null, origin: string): string {
   } catch {
     // Use the default destination when the path is invalid.
   }
-  return "/dashboard";
+  return "/workspace";
 }
 
 export async function GET(request: Request) {

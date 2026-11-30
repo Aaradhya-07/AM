@@ -2,14 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   agentRules: false,
-  transpilePackages: [
-    "@anvilmark/contract",
-    "@anvilmark/hardware-sizing",
-    "@anvilmark/project-contract",
-    "@anvilmark/context",
-    "@anvilmark/scanner",
-    "@anvilmark/conformance",
-  ],
+  transpilePackages: ["@anvilmark/contract"],
   allowedDevOrigins: [
     "127.0.0.1",
     "localhost",
@@ -26,18 +19,10 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
   },
-  // The scanner type-checks the Atlas fixture, so TypeScript reads its standard
-  // library declarations from disk at runtime. File tracing cannot see those
-  // reads; without them the deployed function analyzes nothing. The glob uses
-  // pnpm's real package path because TypeScript resolves its lib directory
-  // from its real location, and node_modules/typescript is a traced symlink.
   outputFileTracingIncludes: {
     "/models": ["./data/models.sqlite"],
     "/api/models": ["./data/models.sqlite"],
     "/api/arena": ["./data/models.sqlite"],
-    "/api/playground/check": [
-      "../../node_modules/.pnpm/typescript@*/node_modules/typescript/lib/lib*.d.ts",
-    ],
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {

@@ -1,5 +1,7 @@
 # Atlas offline fixture replay
 
+> Historical walkthrough. The Atlas scripts have been retired. See the [current quickstart](../../../QUICKSTART.md) for the guided development demo.
+
 Status: **Offline integration replay; full Milestone 7 acceptance remains open.**
 
 This document supersedes the earlier acceptance claim. The prior script copied

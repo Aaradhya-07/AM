@@ -32,7 +32,7 @@ if (args.length > 0) {
         "Core entry-point checks failed; run node scripts/doctor.mjs for details.",
       );
     console.log(
-      "Core setup ready. Run node scripts/doctor.mjs, then pnpm run workshop --help for the guided Atlas path.",
+      "Core setup ready. Run node scripts/doctor.mjs, then pnpm demo:development for the guided local workflow.",
     );
   } catch (error) {
     console.error(`Setup: ${error.message}`);

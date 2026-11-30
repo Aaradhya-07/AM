@@ -1,5 +1,7 @@
 # Guided Atlas workshop
 
+> Historical walkthrough. The Atlas scripts have been retired. See the [current quickstart](../../../QUICKSTART.md) for the guided development demo.
+
 This is the operator-facing training workflow. Preparation and checks use the
 real CLI; the application, declarations and model identity are synthetic test
 inputs. It complements the [unattended fixture replay](07-atlas-walkthrough.md).

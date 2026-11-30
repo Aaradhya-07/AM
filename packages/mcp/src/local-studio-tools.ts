@@ -11,6 +11,7 @@ import {
   readSliceOutcomes,
   renderCursorRule,
   renderInstructionSection,
+  runRepoCalibration,
   sliceDigest,
   sliceWaves,
   verifySlice,
@@ -241,9 +242,37 @@ function selectRankedCandidates(
     pool = conserved;
   }
 
-  const outcomeMap = new Map(
-    outcomes.models.map((m) => [m.model.toLowerCase(), m]),
-  );
+  const outcomeMap = new Map<
+    string,
+    {
+      attempts: number;
+      acceptedFirstPass: number;
+      acceptedAfterRetry: number;
+      reworkWeightedSum: number;
+      scopes: string[];
+    }
+  >();
+  for (const row of outcomes.models) {
+    const key = row.model.toLowerCase();
+    const prev = outcomeMap.get(key) ?? {
+      attempts: 0,
+      acceptedFirstPass: 0,
+      acceptedAfterRetry: 0,
+      reworkWeightedSum: 0,
+      scopes: [],
+    };
+    prev.attempts += row.attempts;
+    prev.acceptedFirstPass += row.acceptedFirstPass;
+    prev.acceptedAfterRetry += row.acceptedAfterRetry;
+    prev.reworkWeightedSum += row.meanReworkRatio * row.attempts;
+    const scopeTag = [row.pathPrefix, row.taskCategory]
+      .filter(Boolean)
+      .join("·");
+    if (scopeTag && !prev.scopes.includes(scopeTag)) {
+      prev.scopes.push(scopeTag);
+    }
+    outcomeMap.set(key, prev);
+  }
 
   return pool
     .map((c) => {
@@ -263,15 +292,18 @@ function selectRankedCandidates(
           strengths: c.strengths,
         };
       }
+      const meanRework = obs.reworkWeightedSum / Math.max(1, obs.attempts);
       const adjustedWins = Math.min(
         obs.attempts,
         (obs.acceptedFirstPass + 0.55 * obs.acceptedAfterRetry) *
-          (1 - 0.5 * obs.meanReworkRatio),
+          (1 - 0.5 * meanRework),
       );
       const posterior = (alpha0 + adjustedWins) / (priorTrials + obs.attempts);
       const firstRate = Number(
         (obs.acceptedFirstPass / obs.attempts).toFixed(4),
       );
+      const scopeHint =
+        obs.scopes.length > 0 ? ` [${obs.scopes.slice(0, 3).join(", ")}]` : "";
       return {
         model: c.model,
         label: c.label,
@@ -281,7 +313,7 @@ function selectRankedCandidates(
         empiricalScore: Number(posterior.toFixed(4)),
         observedRuns: obs.attempts,
         observedFirstPassRate: firstRate,
-        strengths: `Proven ${obs.acceptedFirstPass}/${obs.attempts} first-pass on this repo. ${c.strengths}`,
+        strengths: `Proven ${obs.acceptedFirstPass}/${obs.attempts} first-pass on this repo${scopeHint}. ${c.strengths}`,
       };
     })
     .sort((a, b) => b.empiricalScore - a.empiricalScore)
@@ -927,6 +959,96 @@ export function registerLocalStudioTools(
           {
             ok: false,
             error: "Could not load AnvilMark Cockpit state.",
+          },
+          undefined,
+          true,
+        );
+      }
+    },
+  );
+
+  server.registerTool(
+    "calibrate_repository",
+    {
+      title: "Calibrate coding models on repository Git history",
+      description:
+        "Back-tests candidate coding models against real, self-contained historical commits from this repository inside isolated temporary Git worktrees (never mutating your working tree), measures verification pass rate and line-level rework against ground truth, and updates `.anvilmark/development/outcomes-summary.json` for repository-specific model routing.",
+      inputSchema: z.strictObject({
+        project_dir: z
+          .string()
+          .trim()
+          .min(1)
+          .max(1000)
+          .optional()
+          .describe("Absolute path to the target Git workspace directory"),
+        models: z
+          .array(z.string().trim().min(1).max(120))
+          .min(1)
+          .max(8)
+          .optional()
+          .describe(
+            "Model IDs to back-test (default: qwen3-coder-30b-a3b, qwen3.5-9b)",
+          ),
+        endpoint: z
+          .string()
+          .trim()
+          .url()
+          .max(500)
+          .optional()
+          .describe(
+            "OpenAI-compatible /v1/chat/completions endpoint (defaults to ANVILMARK_PLANNER_ENDPOINT or am-server)",
+          ),
+        limit: z.number().int().min(1).max(15).optional(),
+        dry_run: z.boolean().optional(),
+        run_checks: z.boolean().optional(),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    async (args) => {
+      try {
+        const directory = await ensureRoot(args.project_dir);
+        const resolvedEndpoint =
+          args.endpoint ??
+          process.env.ANVILMARK_PLANNER_ENDPOINT ??
+          "http://100.88.244.77:8080/v1/chat/completions";
+        const calibration = await runRepoCalibration({
+          root: directory,
+          models: args.models ?? ["qwen3-coder-30b-a3b", "qwen3.5-9b"],
+          endpoint: resolvedEndpoint,
+          limit: args.limit ?? 3,
+          dryRun: args.dry_run ?? false,
+          runChecks: args.run_checks ?? false,
+          clock: options.clock,
+        });
+        const outcomes = await aggregateOutcomes(directory, options.clock());
+        const passedCount = calibration.trials.filter((t) => t.passed).length;
+        const summary = calibration.dryRun
+          ? `Dry-run mined ${calibration.commits.length} candidate calibration commit(s) in "${calibration.repoName}".`
+          : `Calibrated ${calibration.trials.length} trial(s) across ${calibration.commits.length} historical commit(s) in "${calibration.repoName}" (${passedCount}/${calibration.trials.length} passed).`;
+        return respondJson(
+          {
+            ok: true,
+            calibration,
+            outcomes,
+          },
+          summary,
+        );
+      } catch (error) {
+        options.diagnostics?.(
+          `calibrate_repository: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return respondJson(
+          {
+            ok: false,
+            error:
+              error instanceof Error
+                ? error.message
+                : "Could not calibrate repository.",
           },
           undefined,
           true,

@@ -92,7 +92,7 @@ export async function mineHistoricalCalibrationCommits(
   const rawLog = await runSliceGit(root, [
     "log",
     "--no-merges",
-    "--max-count=60",
+    "--max-count=200",
     "--format=%H%x00%P%x00%cI%x00%s",
   ]).catch(() => "");
 
@@ -143,6 +143,22 @@ export async function mineHistoricalCalibrationCommits(
 
     const nonLockFiles = files.filter((f) => !LOCKFILE_NAMES.has(basename(f)));
     if (nonLockFiles.length === 0) continue;
+
+    // Ensure touched files fit comfortably inside single-turn patch generation (<20 KB each)
+    let oversized = false;
+    for (const relPath of nonLockFiles) {
+      const sizeRaw = await runSliceGit(root, [
+        "cat-file",
+        "-s",
+        `${commitSha}:${relPath}`,
+      ]).catch(() => "0");
+      const byteSize = Number.parseInt(sizeRaw.trim(), 10);
+      if (Number.isFinite(byteSize) && byteSize > 20_000) {
+        oversized = true;
+        break;
+      }
+    }
+    if (oversized) continue;
 
     const allowDeps = nonLockFiles.some((f) => basename(f) === "package.json");
     const taskCategory = inferOutcomeCategoryFromPaths(nonLockFiles, subject);
@@ -368,15 +384,20 @@ export async function runRepoCalibration(options: {
 
   const trials: CalibrationTrialResult[] = [];
   const approvedSet = new Set(repoCtx.checkCommands);
-
+  const groundTruthByCommit = new Map<string, Map<string, string>>();
   for (const commit of commits) {
-    const groundTruth = await loadGroundTruthFiles(
-      gitRoot,
+    groundTruthByCommit.set(
       commit.commitSha,
-      commit.changedFiles,
+      await loadGroundTruthFiles(gitRoot, commit.commitSha, commit.changedFiles),
     );
+  }
 
-    for (const model of models) {
+  // Group outer loop by `model` so single-slot GGUF servers (`am-server --models-max 1`)
+  // load each model into VRAM once instead of thrashing between commits!
+  for (const model of models) {
+    for (const commit of commits) {
+      const groundTruth =
+        groundTruthByCommit.get(commit.commitSha) ?? new Map<string, string>();
       const tempParent = await mkdtemp(join(tmpdir(), "anvilmark-cal-"));
       const worktreeDir = join(tempParent, "wt");
       try {

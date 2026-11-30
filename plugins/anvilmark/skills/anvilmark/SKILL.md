@@ -7,7 +7,7 @@ description: Local-first architecture planning, empirical per-slice model routin
 
 AnvilMark connects repository facts, architecture decisions, per-slice coding-model routing, deterministic conformance gates, and empirical cost/win-rate provenance—**100% locally inside your coding agent with zero extra API keys**.
 
-> **Important Workspace Rule:** When calling `anvilmark_project` MCP tools (`prepare_planning_context`, `lock_execution_plan`, `open_anvilmark_cockpit`, `list_plan_slices`, `get_slice_contract`, `verify_slice`, `record_slice_outcome`), **always pass `project_dir: "<Active Workspace Absolute Path>"`** so the global plugin targets the user's active repository rather than the plugin directory.
+> **Important Workspace Rule:** When calling `anvilmark_project` MCP tools (`prepare_planning_context`, `lock_execution_plan`, `open_anvilmark_cockpit`, `calibrate_repository`, `list_plan_slices`, `get_slice_contract`, `verify_slice`, `record_slice_outcome`), **always pass `project_dir: "<Active Workspace Absolute Path>"`** so the global plugin targets the user's active repository rather than the plugin directory.
 
 ## 1. Browserless Feature & Project Planning
 
@@ -33,6 +33,7 @@ When implementing work under an active AnvilMark plan:
 2. Stay strictly within `contract.allowedGlobs`, never modify `contract.forbiddenGlobs` (`.env*`, keys, certs), and do not alter `package.json` dependencies unless `contract.allowDependencyChanges === true`.
 3. Run the slice's check commands, call `verify_slice`, and once `passed === true`, call `record_slice_outcome` so Empirical Bayes routing learns from observed repository performance.
 
-## 3. Opening the Interactive Cockpit UI
+## 3. Repository Calibration & Interactive Cockpit UI
 
-Call `open_anvilmark_cockpit` (with `{}`) whenever the user wants to view active slices, trigger 1-click verification, inspect trust-boundary drift findings, or check empirical model win-rates inline or in the side pane.
+- Call `calibrate_repository` when bootstrapping or refreshing empirical model win-rates on a repository: it replays self-contained historical commits in isolated temporary Git worktrees against candidate models and updates `.anvilmark/development/outcomes-summary.json`.
+- Call `open_anvilmark_cockpit` (with `{}`) whenever the user wants to view active slices, trigger 1-click verification, inspect trust-boundary drift findings, or check empirical model win-rates inline or in the side pane.

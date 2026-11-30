@@ -192,24 +192,9 @@ importers:
       '@anvilmark/adapters':
         specifier: workspace:*
         version: link:../adapters
-      '@anvilmark/conformance':
-        specifier: workspace:*
-        version: link:../conformance
-      '@anvilmark/context':
-        specifier: workspace:*
-        version: link:../context
       '@anvilmark/contract':
         specifier: workspace:*
         version: link:../contract
-      '@anvilmark/hardware-sizing':
-        specifier: workspace:*
-        version: link:../hardware-sizing
-      '@anvilmark/project-contract':
-        specifier: workspace:*
-        version: link:../project-contract
-      '@anvilmark/scanner':
-        specifier: workspace:*
-        version: link:../scanner
       '@supabase/ssr':
         specifier: ^0.12.7
         version: 0.12.7(@supabase/supabase-js@2.116.0)

@@ -2617,6 +2617,114 @@
   gap: 7px;
 }
 
+.bridgeConnectedStack {
+  display: grid;
+  gap: 7px;
+}
+
+.bridgeCalibrateRow {
+  display: grid;
+  gap: 5px;
+}
+
+.calibrationNote {
+  color: #9ce0b6;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+}
+
+.outcomesMatrixBox {
+  padding: 9px 11px;
+  border: 1px solid #2e2a3f;
+  border-radius: 10px;
+  background: #12101a;
+  display: grid;
+  gap: 7px;
+}
+
+.outcomesMatrixHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.outcomesMatrixHeader strong {
+  display: block;
+  color: #f4eff9;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.outcomesMatrixHeader small {
+  color: #9d93ad;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+}
+
+.outcomesMatrixList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.outcomesMatrixRow {
+  padding: 6px 8px;
+  border: 1px solid #242033;
+  border-radius: 8px;
+  background: #171522;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.outcomesMatrixIdentity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.outcomesMatrixIdentity code {
+  color: #eac6a6;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.outcomesMatrixIdentity span {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #231f31;
+  color: #bfb6cf;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+}
+
+.outcomesMatrixMetrics {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.outcomesMatrixMetrics strong {
+  color: #9ce0b6;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.outcomesMatrixMetrics small {
+  color: #9d93ad;
+  font-size: 10px;
+}
+
 .flowGraphTitleGroup,
 .flowGraphRadarActions {
   display: flex;

@@ -12,17 +12,11 @@
     "catalog:refresh": "node scripts/refresh-model-catalog.mjs",
     "dev": "next dev --webpack",
     "start": "next start",
-    "test": "vitest run",
-    "smoke:playground": "node scripts/smoke-playground.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@anvilmark/adapters": "workspace:*",
-    "@anvilmark/conformance": "workspace:*",
-    "@anvilmark/context": "workspace:*",
     "@anvilmark/contract": "workspace:*",
-    "@anvilmark/hardware-sizing": "workspace:*",
-    "@anvilmark/project-contract": "workspace:*",
-    "@anvilmark/scanner": "workspace:*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.116.0",
     "next": "^16.0.0",

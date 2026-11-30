@@ -118,7 +118,4 @@ selection locally with `scan` or `conformance` before source queries through MCP
 ## Reproduce
 
 From the repository root, build first, then run `pnpm --filter
-@anvilmark/conformance test`. `pnpm demo:atlas` exercises a synthetic offline
-contract through built CLI/MCP binaries: both rules fail, the corrected source
-passes under the same contract, and dynamic dispatch remains unknown. It is a
-fixture replay, not a real project approval or Milestone 7 acceptance.
+@anvilmark/conformance test`.
