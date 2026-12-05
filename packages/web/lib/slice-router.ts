@@ -1,5 +1,6 @@
 import { predictLearnedSliceUtility } from "./learned-router";
 import {
+  applyEmpiricalOutcomePriors,
   computeHierarchicalSlicePosterior,
   extractTargetPathPrefix,
   type RepoOutcomesSummary,
@@ -9,6 +10,7 @@ import {
   projectScales,
   sliceComplexities,
   sliceKinds,
+  type GeneratedPlan,
   type ProjectScale,
   type SliceComplexity,
   type SliceKind,
@@ -17,7 +19,11 @@ import {
   estimateTaskUsd,
   type QuotaMode,
   type RoutableCandidate,
+  type RoutingPreferences,
+  type SubscriptionId,
 } from "./routing-types";
+import type { SelfHostedModel } from "./self-hosted-models";
+import { pickCrossVendorReviewer } from "./slice-contracts";
 
 export interface RoutableModelLike {
   model: string;
@@ -563,7 +569,7 @@ function formatSliceKindPhrase(kind: SliceKind): string {
   }
 }
 
-function buildSynthesizedWhy(
+export function buildSynthesizedWhy(
   chosen: RoutableModelLike,
   profile: SliceProfile,
 ): string {
@@ -1002,10 +1008,33 @@ export function calibratePlanRouting(params: {
   return clone;
 }
 
+function computeRoleLabelAgainstActive(
+  optionCand: RoutableCandidate,
+  activeCand: RoutableCandidate,
+  isOriginallyRecommended: boolean,
+): string {
+  if (optionCand.model === activeCand.model) {
+    return isOriginallyRecommended ? "Recommended" : "Selected";
+  }
+  const tierRank = { fast: 1, balanced: 2, frontier: 3 } as const;
+  if (optionCand.billing === "local" && activeCand.billing !== "local") {
+    return "$0 Local OSS";
+  }
+  if (tierRank[optionCand.tier] > tierRank[activeCand.tier]) {
+    return optionCand.tier === "frontier"
+      ? "Frontier step-up"
+      : "Quality step-up";
+  }
+  if (tierRank[optionCand.tier] < tierRank[activeCand.tier]) {
+    return optionCand.tier === "fast" ? "Leaner & faster" : "Balanced value";
+  }
+  return isOriginallyRecommended ? "Recommended" : "Peer option";
+}
+
 /**
  * Derives the top 2 selectable options (`[optionA, optionB]`) for UI rendering,
  * ensuring even older saved plans always display two meaningful, non-duplicate choices
- * whenever >= 2 candidates exist.
+ * whenever >= 2 candidates exist, and dynamically refreshing reasons when `task.model` changes.
  */
 export function resolveTwoUiModelOptions(params: {
   task: {
@@ -1025,43 +1054,746 @@ export function resolveTwoUiModelOptions(params: {
   planGoal?: string | undefined;
   candidates: readonly RoutableCandidate[];
   strict: boolean;
+  pinnedModelIds?: readonly [string, string] | undefined;
 }): Array<{
   candidate: RoutableCandidate;
   roleLabel: string;
   reason: string;
 }> {
-  const { task, candidates, strict } = params;
+  const { task, candidates, strict, pinnedModelIds } = params;
   if (candidates.length === 0) return [];
 
-  const primaryCand =
+  const scale = resolveProjectScale({
+    idea: `${params.planTitle ?? ""} ${params.planGoal ?? ""}`,
+    title: params.planTitle,
+    goal: params.planGoal,
+    rawScale: params.projectScale,
+  });
+  const profile = resolveSliceProfile({
+    title: task.title,
+    outcome: task.outcome,
+    acceptance: task.acceptance,
+    rawKind: task.kind,
+    rawComplexity: task.complexity,
+    projectScale: scale,
+    strict,
+  });
+
+  const activeCand =
     candidates.find((c) => c.model === task.model) ?? candidates[0]!;
 
   if (candidates.length === 1) {
     return [
       {
-        candidate: primaryCand,
+        candidate: activeCand,
         roleLabel: "Recommended",
         reason: task.why,
       },
     ];
   }
 
-  const altEntry = task.alternatives.find((a) =>
-    candidates.some((c) => c.model === a.model && c.model !== primaryCand.model),
+  let firstCand: RoutableCandidate | null = null;
+  let secondCand: RoutableCandidate | null = null;
+
+  if (pinnedModelIds) {
+    const pinnedFirst = candidates.find((c) => c.model === pinnedModelIds[0]);
+    const pinnedSecond = candidates.find(
+      (c) => c.model === pinnedModelIds[1] && c.model !== pinnedModelIds[0],
+    );
+    if (pinnedFirst && pinnedSecond) {
+      firstCand = pinnedFirst;
+      secondCand = pinnedSecond;
+    }
+  }
+
+  if (!firstCand || !secondCand) {
+    firstCand = activeCand;
+    const altEntry = task.alternatives.find((a) =>
+      candidates.some(
+        (c) => c.model === a.model && c.model !== firstCand!.model,
+      ),
+    );
+    secondCand = altEntry
+      ? (candidates.find((c) => c.model === altEntry.model) ?? null)
+      : null;
+
+    if (!secondCand) {
+      const computed = selectTwoModelsForSlice({
+        candidates,
+        profile,
+        projectScale: scale,
+        taskTokens: {
+          inputTokens: task.inputTokens,
+          outputTokens: task.outputTokens,
+        },
+        llmPickedModel: firstCand.model,
+      });
+      secondCand =
+        computed.secondary && computed.secondary.model !== firstCand.model
+          ? computed.secondary
+          : (candidates.find((c) => c.model !== firstCand!.model) ?? null);
+    }
+  }
+
+  if (!secondCand) {
+    return [
+      {
+        candidate: firstCand,
+        roleLabel: "Recommended",
+        reason: task.why,
+      },
+    ];
+  }
+
+  const pair: [RoutableCandidate, RoutableCandidate] = [firstCand, secondCand];
+  return pair.map((optCand, idx) => {
+    const isSelected = optCand.model === activeCand.model;
+    const roleLabel = computeRoleLabelAgainstActive(
+      optCand,
+      activeCand,
+      idx === 0,
+    );
+    if (isSelected) {
+      return {
+        candidate: optCand,
+        roleLabel,
+        reason: task.why,
+      };
+    }
+    const matchingAlt = task.alternatives.find(
+      (a) => a.model === optCand.model && a.tradeoff.trim().length > 0,
+    );
+    const reason =
+      matchingAlt?.tradeoff ??
+      buildAlternativeTradeoff({
+        primary: activeCand,
+        secondary: optCand,
+        taskTokens: {
+          inputTokens: task.inputTokens,
+          outputTokens: task.outputTokens,
+        },
+        profile,
+      });
+    return {
+      candidate: optCand,
+      roleLabel,
+      reason,
+    };
+  });
+}
+
+/**
+ * Computes updated `model`, dynamic `why`, and comparative `alternatives` when a user
+ * interactively switches a slice's coding model in `/beta` or `/plan`.
+ */
+export function applyInteractiveTaskModelSwitch(params: {
+  task: {
+    title: string;
+    outcome: string;
+    acceptance?: readonly string[] | undefined;
+    kind?: SliceKind | undefined;
+    complexity?: SliceComplexity | undefined;
+    model: string;
+    why: string;
+    alternatives: readonly { model: string; tradeoff: string }[];
+    inputTokens: number;
+    outputTokens: number;
+  };
+  nextModelId: string;
+  candidates: readonly RoutableModelLike[];
+  projectScale?: ProjectScale | undefined;
+  planTitle?: string | undefined;
+  planGoal?: string | undefined;
+  strict: boolean;
+  originalTask?:
+    | {
+        model: string;
+        why: string;
+      }
+    | undefined;
+}): {
+  model: string;
+  why: string;
+  alternatives: { model: string; tradeoff: string }[];
+} {
+  const { task, nextModelId, candidates, strict, originalTask } = params;
+  const scale = resolveProjectScale({
+    idea: `${params.planTitle ?? ""} ${params.planGoal ?? ""}`,
+    title: params.planTitle,
+    goal: params.planGoal,
+    rawScale: params.projectScale,
+  });
+  const profile = resolveSliceProfile({
+    title: task.title,
+    outcome: task.outcome,
+    acceptance: task.acceptance,
+    rawKind: task.kind,
+    rawComplexity: task.complexity,
+    projectScale: scale,
+    strict,
+  });
+
+  const allModelIds = candidates.map((c) => c.model);
+  const chosenCand: RoutableModelLike = candidates.find(
+    (c) => c.model === nextModelId,
+  ) ?? {
+    model: nextModelId,
+    label: nextModelId,
+    tier: inferCandidateTier(nextModelId, "", allModelIds),
+    billing: "api",
+  };
+  const previousCand: RoutableModelLike | undefined = candidates.find(
+    (c) => c.model === task.model,
   );
 
-  let secondaryCand = altEntry
-    ? candidates.find((c) => c.model === altEntry.model) ?? null
-    : null;
-  let secondaryReason = altEntry?.tradeoff ?? "";
+  const taskTokens = {
+    inputTokens: task.inputTokens,
+    outputTokens: task.outputTokens,
+  };
 
-  if (!secondaryCand) {
-    const scale = resolveProjectScale({
-      idea: `${params.planTitle ?? ""} ${params.planGoal ?? ""}`,
-      title: params.planTitle,
-      goal: params.planGoal,
-      rawScale: params.projectScale,
+  let nextWhy: string;
+  if (
+    originalTask &&
+    originalTask.model === nextModelId &&
+    originalTask.why.trim().length > 0
+  ) {
+    nextWhy = originalTask.why;
+  } else {
+    const baseWhy = buildSynthesizedWhy(chosenCand, profile);
+    const chosenUsd = estimateTaskUsd(taskTokens, {
+      billing: chosenCand.billing,
+      inputUsdPerMillion: chosenCand.inputUsdPerMillion ?? null,
+      outputUsdPerMillion: chosenCand.outputUsdPerMillion ?? null,
     });
+    const prevUsd = previousCand
+      ? estimateTaskUsd(taskTokens, {
+          billing: previousCand.billing,
+          inputUsdPerMillion: previousCand.inputUsdPerMillion ?? null,
+          outputUsdPerMillion: previousCand.outputUsdPerMillion ?? null,
+        })
+      : null;
+
+    let contrastSuffix = "";
+    if (previousCand && previousCand.model !== chosenCand.model) {
+      const prevLabel = previousCand.label ?? previousCand.model;
+      if (chosenCand.billing === "local" && previousCand.billing !== "local") {
+        contrastSuffix = ` Shifts execution off ${prevLabel} to $0 local compute.`;
+      } else if (
+        chosenUsd !== null &&
+        prevUsd !== null &&
+        prevUsd > 0 &&
+        chosenUsd < prevUsd
+      ) {
+        const savedPct = Math.round(((prevUsd - chosenUsd) / prevUsd) * 100);
+        if (savedPct >= 15) {
+          contrastSuffix = ` Cuts estimated slice spend by ~${savedPct}% vs ${prevLabel} (~$${chosenUsd.toFixed(4)} vs ~$${prevUsd.toFixed(4)}).`;
+        }
+      } else if (
+        chosenUsd !== null &&
+        prevUsd !== null &&
+        chosenUsd > prevUsd
+      ) {
+        contrastSuffix = ` Trades higher token budget (~$${chosenUsd.toFixed(4)} vs ~$${prevUsd.toFixed(4)} on ${prevLabel}) for stronger ${chosenCand.tier}-tier headroom.`;
+      }
+    }
+    nextWhy = `${baseWhy}${contrastSuffix}`;
+  }
+
+  // Build deduplicated fallback models relative to the newly chosen model.
+  const candidateOrder: string[] = [];
+  if (task.model !== nextModelId) {
+    candidateOrder.push(task.model);
+  }
+  for (const alt of task.alternatives) {
+    if (alt.model !== nextModelId && !candidateOrder.includes(alt.model)) {
+      candidateOrder.push(alt.model);
+    }
+  }
+  for (const c of candidates) {
+    if (c.model !== nextModelId && !candidateOrder.includes(c.model)) {
+      candidateOrder.push(c.model);
+    }
+  }
+
+  const nextAlternatives: { model: string; tradeoff: string }[] = [];
+  for (const altModelId of candidateOrder) {
+    if (nextAlternatives.length >= 2) break;
+    const altCand = candidates.find((c) => c.model === altModelId);
+    if (!altCand) continue;
+    nextAlternatives.push({
+      model: altCand.model,
+      tradeoff: buildAlternativeTradeoff({
+        primary: chosenCand,
+        secondary: altCand,
+        taskTokens,
+        profile,
+      }),
+    });
+  }
+
+  return {
+    model: nextModelId,
+    why: nextWhy,
+    alternatives: nextAlternatives,
+  };
+}
+
+function stripTrailingPunctuation(value: string): string {
+  return value.trim().replace(/[.!?]+$/, "");
+}
+
+/**
+ * Swaps an architecture decision with its rejected alternative while dynamically
+ * updating `why` and `tradeoff` so rationale never contradicts the active choice.
+ * Reverts cleanly to `original` when toggled back.
+ */
+export function swapArchitectureDecisionItem(
+  current: GeneratedPlan["architecture"][number],
+  original?: GeneratedPlan["architecture"][number],
+): {
+  swapped: GeneratedPlan["architecture"][number];
+  revertedToOriginal: boolean;
+} {
+  if (
+    original &&
+    current.decision === original.alternative &&
+    current.alternative === original.decision
+  ) {
+    return {
+      swapped: { ...original },
+      revertedToOriginal: true,
+    };
+  }
+
+  const base = original ?? current;
+  const nextDecision = current.alternative;
+  const nextAlternative = current.decision;
+  const origWhy = stripTrailingPunctuation(base.why);
+  const origTradeoff = stripTrailingPunctuation(base.tradeoff);
+
+  return {
+    swapped: {
+      title: current.title,
+      decision: nextDecision,
+      alternative: nextAlternative,
+      why: `Swapped to favor ${stripTrailingPunctuation(nextDecision)} for leaner execution or lower operational overhead over ${stripTrailingPunctuation(nextAlternative)}.`,
+      tradeoff: `Accepts trade-off (${origTradeoff}) instead of: ${origWhy}.`,
+    },
+    revertedToOriginal: false,
+  };
+}
+
+interface ClientCuratedSpec {
+  model: string;
+  label: string;
+  provider: string;
+  tier: "frontier" | "balanced" | "fast";
+  inputUsdPerMillion: number;
+  outputUsdPerMillion: number;
+  sourceUrl: string;
+  arenaAgentRank: number | null;
+  arenaCodingScore: number | null;
+  strengths: string;
+  groups: readonly SubscriptionId[];
+}
+
+const clientCuratedCatalog: readonly ClientCuratedSpec[] = [
+  {
+    model: "claude-opus-5-5",
+    label: "Claude Opus 5.5",
+    provider: "Anthropic",
+    tier: "frontier",
+    inputUsdPerMillion: 4,
+    outputUsdPerMillion: 20,
+    sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
+    arenaAgentRank: 1,
+    arenaCodingScore: 1550,
+    strengths:
+      "Top-ranked agent & coding model for ambiguous architecture, security boundaries, and cross-cutting refactors.",
+    groups: ["claude", "cursor"],
+  },
+  {
+    model: "claude-sonnet-5-5",
+    label: "Claude Sonnet 5.5",
+    provider: "Anthropic",
+    tier: "balanced",
+    inputUsdPerMillion: 2,
+    outputUsdPerMillion: 10,
+    sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
+    arenaAgentRank: 2,
+    arenaCodingScore: 1510,
+    strengths:
+      "Strong daily coding workhorse (#2 Agent Arena) balancing multi-file accuracy and moderate token cost.",
+    groups: ["claude", "cursor"],
+  },
+  {
+    model: "claude-haiku-5-5",
+    label: "Claude Haiku 5.5",
+    provider: "Anthropic",
+    tier: "fast",
+    inputUsdPerMillion: 0.1,
+    outputUsdPerMillion: 0.5,
+    sourceUrl: "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
+    arenaAgentRank: null,
+    arenaCodingScore: null,
+    strengths:
+      "Ultra-low-cost, fast execution for well-scoped schemas, boilerplate, types, and unit tests.",
+    groups: ["claude", "cursor"],
+  },
+  {
+    model: "gpt-6.1-sol",
+    label: "GPT-6.1 Sol",
+    provider: "OpenAI",
+    tier: "balanced",
+    inputUsdPerMillion: 2,
+    outputUsdPerMillion: 10,
+    sourceUrl: "https://developers.openai.com/api/docs/pricing",
+    arenaAgentRank: 5,
+    arenaCodingScore: 1495,
+    strengths:
+      "Primary Codex/OpenAI workhorse (#5 Agent Arena) at 5x lower cost than Astra for multi-file feature slices.",
+    groups: ["chatgpt", "cursor"],
+  },
+  {
+    model: "gpt-6-luna",
+    label: "GPT-6 Luna",
+    provider: "OpenAI",
+    tier: "fast",
+    inputUsdPerMillion: 0.1,
+    outputUsdPerMillion: 0.5,
+    sourceUrl: "https://developers.openai.com/api/docs/pricing",
+    arenaAgentRank: null,
+    arenaCodingScore: null,
+    strengths:
+      "Fast budget model for bounded CRUD endpoints, UI components, schemas, config wiring, and unit tests.",
+    groups: ["chatgpt"],
+  },
+  {
+    model: "gpt-6-astra",
+    label: "GPT-6 Astra",
+    provider: "OpenAI",
+    tier: "frontier",
+    inputUsdPerMillion: 10,
+    outputUsdPerMillion: 50,
+    sourceUrl: "https://developers.openai.com/api/docs/pricing",
+    arenaAgentRank: 3,
+    arenaCodingScore: 1540,
+    strengths:
+      "High-burn heavy reasoning specialist ($10/$50) strictly reserved for distributed concurrency, cryptography, and hard algorithmic invariants.",
+    groups: ["chatgpt"],
+  },
+  {
+    model: "gemini-4-argon",
+    label: "Gemini 4 Argon",
+    provider: "Google",
+    tier: "frontier",
+    inputUsdPerMillion: 2,
+    outputUsdPerMillion: 10,
+    sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
+    arenaAgentRank: 6,
+    arenaCodingScore: 1530,
+    strengths:
+      "#2 Coding Arena & #6 Agent Arena at $2/$10 per 1M tokens; strong full-stack & large-context synthesis.",
+    groups: ["gemini", "cursor"],
+  },
+  {
+    model: "gemini-3.8-flash",
+    label: "Gemini 3.8 Flash",
+    provider: "Google",
+    tier: "fast",
+    inputUsdPerMillion: 0.75,
+    outputUsdPerMillion: 3.75,
+    sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
+    arenaAgentRank: 14,
+    arenaCodingScore: null,
+    strengths:
+      "Top-15 Agent Arena flash model for rapid UI components, API glue, and iterative test passes.",
+    groups: ["gemini"],
+  },
+  {
+    model: "deepseek-v4-flash",
+    label: "DeepSeek V4 Flash",
+    provider: "DeepSeek",
+    tier: "fast",
+    inputUsdPerMillion: 0.3,
+    outputUsdPerMillion: 1.2,
+    sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
+    arenaAgentRank: null,
+    arenaCodingScore: null,
+    strengths:
+      "High-value open-weight API option for bounded backend tasks, SQL migrations, and test generation.",
+    groups: [],
+  },
+];
+
+function buildClientLocalCandidates(
+  selfHostedModels: readonly SelfHostedModel[],
+  existingCandidates: readonly RoutableCandidate[],
+  catalogDate: string,
+): RoutableCandidate[] {
+  const picked: SelfHostedModel[] = [];
+  const coder = selfHostedModels.find((m) => /coder|27b|26b/i.test(m.id));
+  const fast = selfHostedModels.find((m) => /9b|12b/i.test(m.id));
+  if (coder) picked.push(coder);
+  if (fast && fast.id !== coder?.id) picked.push(fast);
+  if (picked.length === 0 && selfHostedModels[0]) {
+    picked.push(selfHostedModels[0]);
+  }
+  if (picked.length === 0) {
+    const existingLocals = existingCandidates.filter(
+      (c) => c.billing === "local",
+    );
+    if (existingLocals.length > 0) {
+      return existingLocals.map((c) => ({ ...c }));
+    }
+  }
+  return picked.map((item) => ({
+    model: item.id,
+    label: `${item.label} (Local OSS)`,
+    provider: "am-server",
+    tier: /coder|27b|26b|20b/i.test(item.id) ? "balanced" : "fast",
+    billing: "local",
+    inputUsdPerMillion: 0,
+    outputUsdPerMillion: 0,
+    sourceUrl: null,
+    arenaAgentRank: null,
+    arenaCodingScore: null,
+    catalogDate,
+    strengths: /coder/i.test(item.id)
+      ? "Zero-API-cost 30B MoE coding model on your Ubuntu server for private implementation tasks."
+      : "Fast local open-weight model on your Ubuntu server for zero-cost scaffolding, fixtures, and unit tests.",
+    subscriptionGroup: "local_oss",
+  }));
+}
+
+/**
+ * Browser-safe candidate pool resolver mirroring `resolveRoutingPool` so plans can be
+ * re-routed live in <1ms when subscriptions, quota mode, or repo outcomes change.
+ */
+export function resolveClientRoutingPool(params: {
+  prefs: RoutingPreferences;
+  existingCandidates?: readonly RoutableCandidate[] | undefined;
+  selfHostedModels?: readonly SelfHostedModel[] | undefined;
+  outcomes?: RepoOutcomesSummary | null | undefined;
+  catalogDate?: string | undefined;
+}): RoutableCandidate[] {
+  const {
+    prefs,
+    existingCandidates = [],
+    selfHostedModels = [],
+    outcomes = null,
+    catalogDate = existingCandidates[0]?.catalogDate ?? "2026-10-27",
+  } = params;
+
+  const existingById = new Map(existingCandidates.map((c) => [c.model, c]));
+  const byModel = new Map<
+    string,
+    Omit<RoutableCandidate, "billing" | "subscriptionGroup">
+  >();
+
+  for (const spec of clientCuratedCatalog) {
+    const live = existingById.get(spec.model);
+    byModel.set(spec.model, {
+      model: spec.model,
+      label: live?.label ?? spec.label,
+      provider: live?.provider ?? spec.provider,
+      tier: live?.tier ?? spec.tier,
+      inputUsdPerMillion: live?.inputUsdPerMillion ?? spec.inputUsdPerMillion,
+      outputUsdPerMillion:
+        live?.outputUsdPerMillion ?? spec.outputUsdPerMillion,
+      sourceUrl: live?.sourceUrl ?? spec.sourceUrl,
+      arenaAgentRank: live?.arenaAgentRank ?? spec.arenaAgentRank,
+      arenaCodingScore: live?.arenaCodingScore ?? spec.arenaCodingScore,
+      catalogDate,
+      strengths: live?.strengths ?? spec.strengths,
+    });
+  }
+
+  const activeSubs = new Set(prefs.subscriptions);
+  const isOpen = prefs.mode === "open" || activeSubs.size === 0;
+  const quotaMode: QuotaMode = prefs.quotaMode ?? "plenty";
+  const localCandidates = buildClientLocalCandidates(
+    selfHostedModels,
+    existingCandidates,
+    catalogDate,
+  );
+
+  let basePool: RoutableCandidate[] = [];
+  if (isOpen) {
+    const openOrder = [
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "gemini-4-argon",
+      "gpt-6.1-sol",
+      "claude-haiku-5-5",
+      "gpt-6-luna",
+      "deepseek-v4-flash",
+    ];
+    const localSlice = localCandidates.slice(0, 1);
+    for (const modelId of openOrder) {
+      if (basePool.length + localSlice.length >= 8) break;
+      const base = byModel.get(modelId);
+      if (base) basePool.push({ ...base, billing: "api" });
+    }
+    basePool.push(...localSlice);
+  } else {
+    for (const spec of clientCuratedCatalog) {
+      const matchedGroup = spec.groups.find((g) => activeSubs.has(g));
+      if (!matchedGroup) continue;
+      const base = byModel.get(spec.model);
+      if (!base) continue;
+      basePool.push({
+        ...base,
+        billing: "subscription",
+        subscriptionGroup: matchedGroup,
+      });
+      if (basePool.length >= 6 && !activeSubs.has("local_oss")) break;
+    }
+    if (activeSubs.has("local_oss")) {
+      const remaining = Math.max(1, 8 - basePool.length);
+      basePool.push(...localCandidates.slice(0, remaining));
+    }
+    if (basePool.length === 0) {
+      return resolveClientRoutingPool({
+        prefs: { mode: "open", subscriptions: [], quotaMode },
+        existingCandidates,
+        selfHostedModels,
+        outcomes,
+        catalogDate,
+      });
+    }
+  }
+
+  let quotaAdjusted: RoutableCandidate[] = [];
+  if (quotaMode === "plenty") {
+    quotaAdjusted = [...basePool];
+  } else if (quotaMode === "exhausted") {
+    const nonFrontier = basePool.filter(
+      (c) => c.billing === "local" || c.tier !== "frontier",
+    );
+    const seen = new Set<string>();
+    for (const loc of localCandidates) {
+      if (!seen.has(loc.model)) {
+        seen.add(loc.model);
+        quotaAdjusted.push(loc);
+      }
+    }
+    for (const item of nonFrontier) {
+      if (!seen.has(item.model) && quotaAdjusted.length < 8) {
+        seen.add(item.model);
+        quotaAdjusted.push(item);
+      }
+    }
+    if (quotaAdjusted.length === 0) {
+      for (const fallbackId of [
+        "claude-haiku-5-5",
+        "gpt-6-luna",
+        "gemini-3.8-flash",
+      ]) {
+        const fallback = byModel.get(fallbackId);
+        if (fallback) quotaAdjusted.push({ ...fallback, billing: "api" });
+      }
+    }
+    quotaAdjusted = quotaAdjusted.slice(0, 8);
+  } else {
+    let keptFrontier = false;
+    const seen = new Set<string>();
+    for (const item of basePool) {
+      if (item.tier === "frontier" && item.billing !== "local") {
+        if (keptFrontier) continue;
+        keptFrontier = true;
+      }
+      if (!seen.has(item.model)) {
+        seen.add(item.model);
+        quotaAdjusted.push(item);
+      }
+    }
+    for (const loc of localCandidates) {
+      if (!seen.has(loc.model) && quotaAdjusted.length < 8) {
+        seen.add(loc.model);
+        quotaAdjusted.push(loc);
+      }
+    }
+    quotaAdjusted = quotaAdjusted.slice(0, 8);
+  }
+
+  return outcomes
+    ? applyEmpiricalOutcomePriors(quotaAdjusted, outcomes)
+    : quotaAdjusted;
+}
+
+/**
+ * Re-routes an existing `GeneratedPlan` in-place on the client in <1ms when
+ * routing preferences, quota mode, strict review, or repository outcomes change.
+ */
+export function recalibratePlanInClient(params: {
+  plan: GeneratedPlan;
+  prefs: RoutingPreferences;
+  existingCandidates: readonly RoutableCandidate[];
+  selfHostedModels?: readonly SelfHostedModel[] | undefined;
+  outcomes?: RepoOutcomesSummary | null | undefined;
+  repoStack?: StackFingerprintLike | null | undefined;
+  strict: boolean;
+  catalogDate: string;
+}): {
+  plan: GeneratedPlan;
+  candidates: RoutableCandidate[];
+} {
+  const {
+    plan,
+    prefs,
+    existingCandidates,
+    selfHostedModels,
+    outcomes,
+    repoStack,
+    strict,
+    catalogDate,
+  } = params;
+
+  const candidates = resolveClientRoutingPool({
+    prefs,
+    existingCandidates,
+    selfHostedModels,
+    outcomes,
+    catalogDate,
+  });
+
+  if (candidates.length === 0) {
+    return { plan, candidates: [...existingCandidates] };
+  }
+
+  const candidateIds = new Set(candidates.map((c) => c.model));
+  const fallbackModel = candidates[0]!.model;
+  const preparedPlan: GeneratedPlan = {
+    ...plan,
+    tasks: plan.tasks.map((task) => ({
+      ...task,
+      model: candidateIds.has(task.model) ? task.model : fallbackModel,
+    })),
+  };
+
+  const calibrated = calibratePlanRouting({
+    raw: preparedPlan,
+    idea: `${plan.title} ${plan.goal}`,
+    candidates,
+    strict,
+    quotaMode: prefs.quotaMode ?? "plenty",
+    outcomes,
+    repoStack,
+    preserveValidLlmPick: false,
+  }) as GeneratedPlan;
+
+  // Refresh slice contract cross-vendor reviewers and synthesized `why` for every slice.
+  const scale = resolveProjectScale({
+    idea: `${plan.title} ${plan.goal}`,
+    title: plan.title,
+    goal: plan.goal,
+    scope: plan.scope,
+    rawScale: calibrated.projectScale ?? plan.projectScale,
+  });
+
+  const nextTasks = calibrated.tasks.map((task, idx) => {
+    const prevTask = plan.tasks[idx];
     const profile = resolveSliceProfile({
       title: task.title,
       outcome: task.outcome,
@@ -1071,71 +1803,29 @@ export function resolveTwoUiModelOptions(params: {
       projectScale: scale,
       strict,
     });
-    const computed = selectTwoModelsForSlice({
-      candidates,
-      profile,
-      projectScale: scale,
-      taskTokens: {
-        inputTokens: task.inputTokens,
-        outputTokens: task.outputTokens,
-      },
-      llmPickedModel: primaryCand.model,
-    });
-    secondaryCand =
-      computed.secondary && computed.secondary.model !== primaryCand.model
-        ? computed.secondary
-        : (candidates.find((c) => c.model !== primaryCand.model) ?? null);
-    secondaryReason =
-      computed.secondaryTradeoff ||
-      (secondaryCand
-        ? buildAlternativeTradeoff({
-            primary: primaryCand,
-            secondary: secondaryCand,
-            taskTokens: {
-              inputTokens: task.inputTokens,
-              outputTokens: task.outputTokens,
-            },
-            profile,
-          })
-        : "");
-  }
+    const chosenCand =
+      candidates.find((c) => c.model === task.model) ?? candidates[0]!;
+    const reviewer = pickCrossVendorReviewer(task.model, candidates);
+    const existingContract = task.contract ?? prevTask?.contract;
+    const nextContract = existingContract
+      ? {
+          ...existingContract,
+          ...(reviewer ? { reviewerFamily: reviewer } : {}),
+        }
+      : undefined;
 
-  if (!secondaryCand) {
-    return [
-      {
-        candidate: primaryCand,
-        roleLabel: "Recommended",
-        reason: task.why,
-      },
-    ];
-  }
+    return {
+      ...task,
+      why: buildSynthesizedWhy(chosenCand, profile),
+      ...(nextContract ? { contract: nextContract } : {}),
+    };
+  });
 
-  const tierRank = { fast: 1, balanced: 2, frontier: 3 } as const;
-  let secondaryRole = "Alternative";
-  if (secondaryCand.billing === "local" && primaryCand.billing !== "local") {
-    secondaryRole = "$0 Local OSS";
-  } else if (tierRank[secondaryCand.tier] > tierRank[primaryCand.tier]) {
-    secondaryRole =
-      secondaryCand.tier === "frontier"
-        ? "Frontier step-up"
-        : "Quality step-up";
-  } else if (tierRank[secondaryCand.tier] < tierRank[primaryCand.tier]) {
-    secondaryRole =
-      secondaryCand.tier === "fast" ? "Leaner & faster" : "Balanced value";
-  } else {
-    secondaryRole = "Peer option";
-  }
-
-  return [
-    {
-      candidate: primaryCand,
-      roleLabel: "Recommended",
-      reason: task.why,
+  return {
+    plan: {
+      ...calibrated,
+      tasks: nextTasks,
     },
-    {
-      candidate: secondaryCand,
-      roleLabel: secondaryRole,
-      reason: secondaryReason,
-    },
-  ];
+    candidates,
+  };
 }

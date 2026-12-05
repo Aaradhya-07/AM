@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAuthRedirectOrigin } from "../../../lib/supabase/auth-origin";
 import { createClient } from "../../../lib/supabase/server";
 
 function safeNextPath(value: string | null, origin: string): string {
@@ -24,7 +25,8 @@ function safeNextPath(value: string | null, origin: string): string {
 }
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = getAuthRedirectOrigin(request.url);
   const code = searchParams.get("code");
   const next = safeNextPath(searchParams.get("next"), origin);
   const error = searchParams.get("error");

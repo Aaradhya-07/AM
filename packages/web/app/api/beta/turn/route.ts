@@ -797,7 +797,7 @@ async function executeTurn(
     model: string;
     key: string;
     endpoint: string;
-    plannerToken?: string | undefined;
+    plannerAccess: Awaited<ReturnType<typeof getSelfHostedPlannerAccess>>;
     routingPrefs: {
       mode: "open" | "subscriptions";
       subscriptions: Array<
@@ -833,7 +833,9 @@ async function executeTurn(
   let cachedSelfHosted: SelfHostedModel[] | null = null;
   const getSelfHostedModels = async (): Promise<SelfHostedModel[]> => {
     if (cachedSelfHosted !== null) return cachedSelfHosted;
-    cachedSelfHosted = await listSelfHostedModels(params.plannerToken);
+    cachedSelfHosted = params.plannerAccess
+      ? await listSelfHostedModels(params.plannerAccess.token)
+      : [];
     return cachedSelfHosted;
   };
 
@@ -1246,6 +1248,15 @@ export async function POST(request: Request) {
         : "https://api.openai.com/v1/chat/completions";
 
   if (!endpoint) {
+    if (
+      provider === "configured" &&
+      process.env.ANVILMARK_PLANNER_AUTH?.trim() === "supabase-allowlist"
+    ) {
+      return jsonError(
+        "Sign in with a permitted account to use the self-hosted planner.",
+        403,
+      );
+    }
     return jsonError(
       process.env.ANVILMARK_PLANNER_AUTH === "vercel-oidc"
         ? "The self-hosted planner connection is unavailable."
@@ -1270,7 +1281,7 @@ export async function POST(request: Request) {
       model,
       key,
       endpoint,
-      plannerToken: access?.token,
+      plannerAccess: access,
       routingPrefs,
       attachments,
       repoContext,
@@ -1314,7 +1325,7 @@ export async function POST(request: Request) {
             model,
             key,
             endpoint,
-            plannerToken: access?.token,
+            plannerAccess: access,
             routingPrefs,
             attachments,
             repoContext,

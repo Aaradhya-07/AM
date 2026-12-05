@@ -7,6 +7,7 @@ import {
   betaPlanningDepth,
 } from "../../lib/beta-draft";
 import {
+  candidateRate,
   estimateCost,
   makeHandoff,
   ratesChecked,
@@ -14,6 +15,10 @@ import {
   type GeneratedPlan,
   type PlanningInput,
 } from "../../lib/planner";
+import {
+  applyInteractiveTaskModelSwitch,
+  inferCandidateTier,
+} from "../../lib/slice-router";
 
 type Candidate = PlanningInput["candidates"][number];
 type Provider = PlanningInput["provider"];
@@ -72,9 +77,12 @@ export function Planner({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [localPrompt, setLocalPrompt] = useState("");
+  const [localPromptVisible, setLocalPromptVisible] = useState(false);
   const pinnedPairsRef = useRef<
     Map<string, Array<{ model: string; role: string; note: string }>>
+  >(new Map());
+  const originalTaskMapRef = useRef<
+    Map<string, { model: string; why: string }>
   >(new Map());
 
   function switchTaskModel(taskIndex: number, nextModel: string) {
@@ -82,21 +90,43 @@ export function Planner({
       if (!current) return current;
       const target = current.plan.tasks[taskIndex];
       if (!target || target.model === nextModel) return current;
-      const pruned = target.alternatives.filter(
-        (alt) => alt.model !== nextModel,
-      );
-      const nextAlts = pruned.some((alt) => alt.model === target.model)
-        ? pruned
-        : [
-            {
-              model: target.model,
-              tradeoff: "Original recommended option.",
-            },
-            ...pruned,
-          ].slice(0, 2);
+      const origKey = `${current.plan.title}::${target.id}`;
+      if (!originalTaskMapRef.current.has(origKey)) {
+        originalTaskMapRef.current.set(origKey, {
+          model: target.model,
+          why: target.why,
+        });
+      }
+      const allIds = current.candidates.map((c) => c.model);
+      const routableLike = current.candidates.map((c) => {
+        const rate = candidateRate(c);
+        return {
+          model: c.model,
+          label: c.model,
+          tier: inferCandidateTier(c.model, c.notes, allIds),
+          billing: c.billing,
+          inputUsdPerMillion: rate?.input ?? null,
+          outputUsdPerMillion: rate?.output ?? null,
+        };
+      });
+      const switched = applyInteractiveTaskModelSwitch({
+        task: target,
+        nextModelId: nextModel,
+        candidates: routableLike,
+        projectScale: current.plan.projectScale,
+        planTitle: current.plan.title,
+        planGoal: current.plan.goal,
+        strict: current.strict,
+        originalTask: originalTaskMapRef.current.get(origKey),
+      });
       const nextTasks = current.plan.tasks.map((item, idx) =>
         idx === taskIndex
-          ? { ...item, model: nextModel, alternatives: nextAlts }
+          ? {
+              ...item,
+              model: switched.model,
+              why: switched.why,
+              alternatives: switched.alternatives,
+            }
           : item,
       );
       return {
@@ -188,17 +218,20 @@ export function Planner({
     }
   }
 
+  const localPrompt =
+    localPromptVisible && idea.trim().length > 0
+      ? [
+          "Help me turn this rough request into a reviewed implementation plan. Inspect this repository and its instructions first. Use available AnvilMark planning tools if connected. Ask only questions that change scope, architecture, or verification. Explain architecture decisions and alternatives. Identify ordered tasks, acceptance checks and model suggestions, and show the plan for approval before changing application code.",
+          `My request:\n${idea.trim()}`,
+          context.trim() ? `Context:\n${context.trim()}` : "",
+          strict ? `Strict verification:\n- ${strictChecks.join("\n- ")}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n")
+      : "";
+
   function prepareLocal() {
-    setLocalPrompt(
-      [
-        "Help me turn this rough request into a reviewed implementation plan. Inspect this repository and its instructions first. Use available AnvilMark planning tools if connected. Ask only questions that change scope, architecture, or verification. Explain architecture decisions and alternatives. Identify ordered tasks, acceptance checks and model suggestions, and show the plan for approval before changing application code.",
-        `My request:\n${idea.trim()}`,
-        context.trim() ? `Context:\n${context.trim()}` : "",
-        strict ? `Strict verification:\n- ${strictChecks.join("\n- ")}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-    );
+    setLocalPromptVisible(true);
     setNotice("");
   }
 
@@ -410,8 +443,8 @@ export function Planner({
           <h2>Start in your local agent</h2>
           <p>
             This prompt asks Codex or Claude to inspect the repository and plan
-            there. Update it by preparing a new prompt after editing your
-            request.
+            there. It updates automatically as you edit your request, context,
+            or strict security toggle above.
           </p>
           <button
             className="planning-secondary"
@@ -589,7 +622,13 @@ export function Planner({
                                   <small>~${optCost.usd.toFixed(4)}</small>
                                 )}
                               </span>
-                              <small>{opt.note}</small>
+                              <small>
+                                {isSelected
+                                  ? task.why
+                                  : (task.alternatives.find(
+                                      (a) => a.model === opt.model,
+                                    )?.tradeoff ?? opt.note)}
+                              </small>
                             </button>
                           );
                         })}
@@ -612,9 +651,10 @@ export function Planner({
                           </label>
                         )}
                       </div>
-                    ) : (
-                      <p>{task.why}</p>
-                    )}
+                    ) : null}
+                    <p>
+                      <strong>Why {task.model}</strong> {task.why}
+                    </p>
                     <p>
                       <strong>Estimated tokens</strong>{" "}
                       {task.inputTokens.toLocaleString()} input /{" "}

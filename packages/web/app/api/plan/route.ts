@@ -116,13 +116,23 @@ export async function POST(request: Request) {
       : provider === "google"
         ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
         : "https://api.openai.com/v1/chat/completions";
-  if (!endpoint)
+  if (!endpoint) {
+    if (
+      provider === "configured" &&
+      process.env.ANVILMARK_PLANNER_AUTH?.trim() === "supabase-allowlist"
+    ) {
+      return error(
+        "Sign in with a permitted account to use the self-hosted planner.",
+        403,
+      );
+    }
     return error(
       process.env.ANVILMARK_PLANNER_AUTH === "vercel-oidc"
         ? "The self-hosted planner connection is unavailable."
         : "A self-hosted endpoint has not been configured on this web server.",
       503,
     );
+  }
   if (!key && provider !== "configured")
     return error("Enter your provider API key.", 400);
 

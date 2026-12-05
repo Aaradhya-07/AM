@@ -3050,6 +3050,312 @@
 }
 
 /* --------------------------------------------------------------------------
+   Live What-If Simulator Bar & Editable Mermaid Architecture/DAG Studio
+   -------------------------------------------------------------------------- */
+
+.whatIfBar {
+  padding: 12px 14px;
+  border: 1px solid #302a42;
+  border-radius: 13px;
+  background:
+    radial-gradient(
+      ellipse 24rem 8rem at 10% 0%,
+      rgba(234, 198, 166, 0.08),
+      transparent 70%
+    ),
+    #14121d;
+  display: grid;
+  gap: 10px;
+}
+
+.whatIfTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.whatIfTop p {
+  margin: 3px 0 0;
+  color: #b4abc2;
+  font-size: 12px;
+  line-height: 1.45;
+  max-width: 34rem;
+}
+
+.whatIfEyebrow {
+  color: #eac6a6;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.whatIfScaleGroup,
+.whatIfPillRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.whatIfControlsRow {
+  padding-top: 8px;
+  border-top: 1px solid #242033;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.whatIfGroupLabel {
+  color: #968ca5;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  margin-right: 2px;
+}
+
+.whatIfChip {
+  padding: 3px 9px;
+  border: 1px solid #322c44;
+  border-radius: 999px;
+  background: #1b1826;
+  color: #cbc2d8;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.whatIfChip:hover {
+  border-color: #544b6d;
+  color: #f4eff9;
+}
+
+.whatIfChipActive {
+  border-color: rgba(234, 198, 166, 0.72);
+  background: rgba(234, 198, 166, 0.14);
+  color: #f9f3fb;
+  font-weight: 500;
+}
+
+.parallelWaveBadge {
+  padding: 2px 8px;
+  border: 1px solid #3c4666;
+  border-radius: 999px;
+  background: #181e30;
+  color: #b7cbff;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+}
+
+.diagramStudioToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.diagramKindTabs,
+.diagramModeControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.diagramPillBtn {
+  padding: 5px 11px;
+  border: 1px solid #322c44;
+  border-radius: 999px;
+  background: #181523;
+  color: #bfb6cf;
+  font-size: 11.8px;
+  font-weight: 500;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.diagramPillBtn:hover {
+  border-color: #4f4668;
+  color: #f4eff9;
+}
+
+.diagramPillBtnActive {
+  border-color: #eac6a6;
+  background: rgba(234, 198, 166, 0.14);
+  color: #faf5fc;
+}
+
+.diagramViewSwitch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid #2e293f;
+  border-radius: 999px;
+  background: #110f18;
+}
+
+.diagramModeBtn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #9e94ad;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+}
+
+.diagramModeBtnActive {
+  background: #252034;
+  color: #f5f0f9;
+}
+
+.quickFlowBuilder {
+  padding: 10px;
+  border: 1px solid #322c45;
+  border-radius: 11px;
+  background: #12101a;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 7px;
+  align-items: center;
+}
+
+.quickFlowBuilder input {
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid #353048;
+  border-radius: 8px;
+  background: #0d0c13;
+  color: #f4eff8;
+  font-size: 11.5px;
+}
+
+.diagramWorkspace {
+  display: grid;
+  gap: 10px;
+}
+
+.diagramWorkspaceSplit {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: stretch;
+}
+
+.diagramCanvasWrap {
+  padding: 10px;
+  border: 1px solid #282338;
+  border-radius: 12px;
+  background: #0f0e16;
+  overflow-x: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+}
+
+.mermaidSvgCanvas {
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  display: block;
+}
+
+.diagramEmptyNote {
+  margin: 0;
+  color: #9d93ad;
+  font-size: 12px;
+}
+
+.mermaidEditorPane {
+  padding: 10px 12px;
+  border: 1px solid #2c273d;
+  border-radius: 12px;
+  background: #100e17;
+  display: grid;
+  gap: 8px;
+}
+
+.mermaidEditorBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #cbc2d8;
+  font-size: 11.5px;
+}
+
+.mermaidEditorBar code {
+  color: #eac6a6;
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.mermaidEditorActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mermaidTextarea {
+  width: 100%;
+  min-height: 170px;
+  padding: 10px;
+  border: 1px solid #322c45;
+  border-radius: 9px;
+  background: #0a090f;
+  color: #e6def0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.52;
+  resize: vertical;
+}
+
+.mermaidDiagnostics {
+  margin: 0;
+  padding: 7px 10px 7px 22px;
+  border: 1px solid #633038;
+  border-radius: 8px;
+  background: rgba(45, 18, 24, 0.65);
+  color: #f6c0b8;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  display: grid;
+  gap: 3px;
+}
+
+.mermaidEditorHint {
+  margin: 0;
+  color: #958ba4;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.flowNodeTargetTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.removeFlowBtn {
+  padding: 0 5px;
+  border-radius: 5px;
+  color: #958ba4;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.removeFlowBtn:hover {
+  background: rgba(155, 58, 70, 0.25);
+  color: #f8b2a9;
+}
+
+/* --------------------------------------------------------------------------
    Keyframes & Responsive
    -------------------------------------------------------------------------- */
 
@@ -3083,7 +3389,9 @@
 
 @media (max-width: 720px) {
   .planGrid,
-  .modelPairGrid {
+  .modelPairGrid,
+  .diagramWorkspaceSplit,
+  .quickFlowBuilder {
     grid-template-columns: minmax(0, 1fr);
   }
 

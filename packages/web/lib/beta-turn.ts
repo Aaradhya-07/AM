@@ -4,6 +4,10 @@ import {
   RepoOutcomesSummarySchema,
   type RepoOutcomesSummary,
 } from "./outcome-priors";
+import {
+  buildExecutionDagMermaid,
+  buildSystemArchitectureMermaid,
+} from "./plan-mermaid";
 import { plannerProviders, strictChecks, type GeneratedPlan } from "./planner";
 import {
   quotaModes,
@@ -271,7 +275,12 @@ export function buildMasterHandoffPrompt(
   plan: GeneratedPlan,
   candidates: readonly RoutableCandidate[],
   strict: boolean,
+  customArchitectureMermaid?: string,
 ): string {
+  const archMermaid =
+    customArchitectureMermaid?.trim() || buildSystemArchitectureMermaid(plan);
+  const dagMermaid = buildExecutionDagMermaid(plan, candidates);
+
   const sections: string[] = [
     `# Implementation Handoff: ${plan.title}`,
     `You are executing an architecture-reviewed implementation plan prepared in AnvilMark.\n\n**Before writing or editing code:**\n1. Inspect the repository structure, existing conventions, and package scripts.\n2. Treat file paths, interfaces, and commands below as proposals—verify them against actual files first and surface any conflict before mutating code.\n3. Execute one task slice at a time, run its verification checks, and report files changed, check outputs, and any unresolved risk before moving to the next slice.`,
@@ -295,18 +304,17 @@ export function buildMasterHandoffPrompt(
           `### ${idx + 1}. ${d.title}\n- **Decision:** ${d.decision}\n- **Why:** ${d.why}\n- **Rejected alternative:** ${d.alternative} *(Tradeoff: ${d.tradeoff})*`,
       )
       .join("\n\n")}`,
+    `## 4. Architecture & Data-Flow Diagram\n${
+      plan.flows.length > 0
+        ? `${plan.flows
+            .map((f) => `- **${f.from} → ${f.to}:** ${f.data} *(${f.boundary})*`)
+            .join("\n")}\n\n`
+        : ""
+    }\`\`\`mermaid\n${archMermaid}\n\`\`\``,
   ];
 
-  if (plan.flows.length > 0) {
-    sections.push(
-      `## 4. Data Flows & Trust Boundaries\n${plan.flows
-        .map((f) => `- **${f.from} → ${f.to}:** ${f.data} *(${f.boundary})*`)
-        .join("\n")}`,
-    );
-  }
-
   sections.push(
-    `## ${plan.flows.length > 0 ? "5" : "4"}. Ordered Task Slices & Model Routing\n${plan.tasks
+    `## 5. Ordered Task Slices & Model Routing\n\`\`\`mermaid\n${dagMermaid}\n\`\`\`\n\n${plan.tasks
       .map((task, idx) => {
         const label = resolveCandidateLabel(task.model, candidates);
         const deps =
@@ -579,6 +587,11 @@ export function buildCursorRuleMdc(
           `- Outcome: ${task.outcome}`,
           `- Acceptance:\n${task.acceptance.map((item) => `  - ${item}`).join("\n")}`,
           `- Verification checks:\n${task.checks.map((item) => `  - ${item}`).join("\n")}`,
+          ...(task.contract
+            ? [
+                `- Enforced contract (\`anvilmark verify-slice --slice ${task.id}\`):\n${formatSliceContractSummaryLines(task.contract, "  ").join("\n")}`,
+              ]
+            : []),
         ].join("\n");
       })
       .join("\n\n")}`,
@@ -683,6 +696,7 @@ export function buildPlanBundle(
   strict: boolean,
   createdAt: string = new Date().toISOString(),
   quotaMode?: QuotaMode,
+  customArchitectureMermaid?: string,
 ): PlanHandoffBundle {
   return {
     version: "anvilmark.plan-handoff.v1",
@@ -697,7 +711,12 @@ export function buildPlanBundle(
     })),
     strict,
     ...(quotaMode ? { quotaMode } : {}),
-    masterPrompt: buildMasterHandoffPrompt(plan, candidates, strict),
+    masterPrompt: buildMasterHandoffPrompt(
+      plan,
+      candidates,
+      strict,
+      customArchitectureMermaid,
+    ),
     claudeMdSection: buildClaudeMdSection(plan, candidates, strict),
     cursorRuleMdc: buildCursorRuleMdc(plan, candidates, strict),
     codexAgentsSection: buildCodexAgentsSection(plan, candidates, strict),
@@ -710,9 +729,17 @@ export function buildPlanBundleJson(
   strict: boolean,
   createdAt: string = new Date().toISOString(),
   quotaMode?: QuotaMode,
+  customArchitectureMermaid?: string,
 ): string {
   return JSON.stringify(
-    buildPlanBundle(plan, candidates, strict, createdAt, quotaMode),
+    buildPlanBundle(
+      plan,
+      candidates,
+      strict,
+      createdAt,
+      quotaMode,
+      customArchitectureMermaid,
+    ),
     null,
     2,
   );

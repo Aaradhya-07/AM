@@ -60,6 +60,9 @@ export type ThreadEntry =
       catalogDate: string;
       strict: boolean;
       editedArchitectureIndices?: number[];
+      originalArchitecture?: GeneratedPlan["architecture"];
+      originalTaskReasons?: Record<string, { model: string; why: string }>;
+      customArchitectureMermaid?: string;
     };
 
 export interface SavedBetaThread {

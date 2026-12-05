@@ -13,9 +13,11 @@ import {
   type GeneratedPlan,
   type PlanningInput,
 } from "../../lib/planner";
+import { computeExecutionWaves } from "../../lib/plan-mermaid";
 import {
   computePlanSavingsSummary,
   estimateTaskUsd,
+  quotaModeCatalog,
   subscriptionCatalog,
   type QuotaMode,
   type RoutableCandidate,
@@ -506,6 +508,8 @@ export function PlanArtifactView({
   catalogDate,
   strict,
   quotaMode,
+  routingPrefs,
+  customArchitectureMermaid,
   editedArchitectureIndices = [],
   driftReport,
   onRefreshDrift,
@@ -518,12 +522,17 @@ export function PlanArtifactView({
   onUpdateTaskModel,
   onUpdateTaskContract,
   onSwapArchitectureDecision,
+  onUpdateFlows,
+  onSimulateRoutingPrefs,
+  onToggleStrict,
 }: {
   plan: GeneratedPlan;
   candidates: readonly RoutableCandidate[];
   catalogDate: string;
   strict: boolean;
   quotaMode?: QuotaMode | undefined;
+  routingPrefs?: RoutingPreferences | undefined;
+  customArchitectureMermaid?: string | undefined;
   editedArchitectureIndices?: readonly number[] | undefined;
   driftReport?: ArchitectureDriftReport | null | undefined;
   onRefreshDrift?: (() => void) | undefined;
@@ -541,10 +550,19 @@ export function PlanArtifactView({
   onUpdateTaskContract?:
     ((taskIndex: number, nextContract: SliceContractSpec) => void) | undefined;
   onSwapArchitectureDecision?: ((decisionIndex: number) => void) | undefined;
+  onUpdateFlows?:
+    | ((
+        nextFlows: GeneratedPlan["flows"],
+        customMermaid?: string | undefined,
+      ) => void)
+    | undefined;
+  onSimulateRoutingPrefs?: ((next: RoutingPreferences) => void) | undefined;
+  onToggleStrict?: ((nextStrict: boolean) => void) | undefined;
 }) {
   const [editingContractId, setEditingContractId] = useState<string | null>(
     null,
   );
+  const [runMultiplier, setRunMultiplier] = useState<1 | 1.35 | 5>(1);
   const [contractDraft, setContractDraft] = useState<{
     allowedGlobsText: string;
     forbiddenGlobsText: string;
@@ -552,16 +570,32 @@ export function PlanArtifactView({
     allowDependencyChanges: boolean;
     error: string | null;
   } | null>(null);
-  const pinnedPairCacheRef = useRef<
-    Map<string, ReturnType<typeof resolveTwoUiModelOptions>>
-  >(new Map());
+  const pinnedModelIdsCacheRef = useRef<Map<string, [string, string]>>(
+    new Map(),
+  );
 
   const totalTokens = plan.tasks.reduce(
     (sum, t) => sum + t.inputTokens + t.outputTokens,
     0,
   );
+  const waveSummary = computeExecutionWaves(plan.tasks);
   const savings = computePlanSavingsSummary(plan.tasks, candidates);
   const editedSet = new Set(editedArchitectureIndices);
+
+  function toggleSimulatorSubscription(subId: SubscriptionId) {
+    if (!onSimulateRoutingPrefs || !routingPrefs) return;
+    const exists =
+      routingPrefs.mode === "subscriptions" &&
+      routingPrefs.subscriptions.includes(subId);
+    const nextSubs = exists
+      ? routingPrefs.subscriptions.filter((id) => id !== subId)
+      : [...routingPrefs.subscriptions, subId];
+    onSimulateRoutingPrefs({
+      mode: nextSubs.length > 0 ? "subscriptions" : "open",
+      subscriptions: nextSubs,
+      quotaMode: routingPrefs.quotaMode ?? quotaMode ?? "plenty",
+    });
+  }
 
   function openContractEditor(taskId: string, contract?: SliceContractSpec) {
     if (editingContractId === taskId) {
@@ -635,13 +669,20 @@ export function PlanArtifactView({
           </div>
           <div className={styles.summaryStats}>
             <span>
-              {plan.tasks.length} {plan.tasks.length === 1 ? "slice" : "slices"}
+              {plan.tasks.length} {plan.tasks.length === 1 ? "slice" : "slices"}{" "}
+              · {waveSummary.waves.length}{" "}
+              {waveSummary.waves.length === 1 ? "wave" : "waves"}
             </span>
+            {waveSummary.maxParallelism > 1 && (
+              <span>{waveSummary.maxParallelism}x parallel ready</span>
+            )}
             <span>
               {plan.architecture.length}{" "}
               {plan.architecture.length === 1 ? "decision" : "decisions"}
             </span>
-            <span>~{totalTokens.toLocaleString()} tokens</span>
+            <span>
+              ~{Math.round(totalTokens * runMultiplier).toLocaleString()} tokens
+            </span>
           </div>
         </header>
 
@@ -654,17 +695,152 @@ export function PlanArtifactView({
           <div className={styles.savingsBanner}>
             <div>
               <strong>
-                Routed API-equivalent est.: ${savings.routedUsd.toFixed(4)}
+                Routed API-equivalent est.: $
+                {(savings.routedUsd * runMultiplier).toFixed(4)}
               </strong>
               <span>
                 {savings.savedPercent > 0
-                  ? ` · ~${savings.savedPercent}% lower than running every slice on ${savings.frontierModelLabel} ($${savings.frontierBaselineUsd.toFixed(4)})`
+                  ? ` · ~${savings.savedPercent}% lower than running every slice on ${savings.frontierModelLabel} ($${(savings.frontierBaselineUsd * runMultiplier).toFixed(4)})`
                   : ` · Matched against ${savings.frontierModelLabel}`}
+                {runMultiplier > 1 ? ` · ${runMultiplier}x scenario` : ""}
               </span>
             </div>
             <small>Catalog snapshot {catalogDate}</small>
           </div>
         )}
+
+        <div
+          className={styles.whatIfBar}
+          role="region"
+          aria-label="What-If routing and quota simulator"
+        >
+          <div className={styles.whatIfTop}>
+            <div>
+              <span className={styles.whatIfEyebrow}>
+                Live What-If Simulator · Zero LLM Regeneration
+              </span>
+              <p>
+                Switch subscriptions, quota limits, retry scenarios, or strict
+                security to re-route slices, costs, diagrams, and IDE rules
+                instantly.
+              </p>
+            </div>
+            <div
+              className={styles.whatIfScaleGroup}
+              role="group"
+              aria-label="Execution run multiplier"
+            >
+              {(
+                [
+                  { mult: 1, label: "1x Single pass" },
+                  { mult: 1.35, label: "1.35x w/ retries" },
+                  { mult: 5, label: "5x Team sprint" },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.mult}
+                  type="button"
+                  aria-pressed={runMultiplier === item.mult}
+                  className={`${styles.whatIfChip} ${
+                    runMultiplier === item.mult ? styles.whatIfChipActive : ""
+                  }`}
+                  onClick={() => setRunMultiplier(item.mult)}
+                >
+                  {item.label}
+                </button>
+              ))}
+              {onToggleStrict && (
+                <button
+                  type="button"
+                  aria-pressed={strict}
+                  className={`${styles.whatIfChip} ${
+                    strict ? styles.whatIfChipActive : ""
+                  }`}
+                  onClick={() => onToggleStrict(!strict)}
+                >
+                  {strict ? "Strict gate: ON ✓" : "Strict gate: OFF"}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {onSimulateRoutingPrefs && routingPrefs && (
+            <div className={styles.whatIfControlsRow}>
+              <div
+                className={styles.whatIfPillRow}
+                role="group"
+                aria-label="Simulate coding subscriptions"
+              >
+                <span className={styles.whatIfGroupLabel}>Pool:</span>
+                <button
+                  type="button"
+                  aria-pressed={routingPrefs.mode === "open"}
+                  className={`${styles.whatIfChip} ${
+                    routingPrefs.mode === "open" ? styles.whatIfChipActive : ""
+                  }`}
+                  onClick={() =>
+                    onSimulateRoutingPrefs({
+                      mode: "open",
+                      subscriptions: [],
+                      quotaMode: routingPrefs.quotaMode ?? quotaMode ?? "plenty",
+                    })
+                  }
+                >
+                  Open best-fit
+                </button>
+                {subscriptionCatalog.map((sub) => {
+                  const active =
+                    routingPrefs.mode === "subscriptions" &&
+                    routingPrefs.subscriptions.includes(sub.id);
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      aria-pressed={active}
+                      className={`${styles.whatIfChip} ${
+                        active ? styles.whatIfChipActive : ""
+                      }`}
+                      onClick={() => toggleSimulatorSubscription(sub.id)}
+                    >
+                      {sub.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                className={styles.whatIfPillRow}
+                role="group"
+                aria-label="Simulate frontier quota mode"
+              >
+                <span className={styles.whatIfGroupLabel}>Quota:</span>
+                {quotaModeCatalog.map((q) => {
+                  const currentQuota =
+                    routingPrefs.quotaMode ?? quotaMode ?? "plenty";
+                  const active = currentQuota === q.id;
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      aria-pressed={active}
+                      className={`${styles.whatIfChip} ${
+                        active ? styles.whatIfChipActive : ""
+                      }`}
+                      onClick={() =>
+                        onSimulateRoutingPrefs({
+                          ...routingPrefs,
+                          quotaMode: q.id,
+                        })
+                      }
+                    >
+                      {q.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className={styles.planGrid}>
           <PlanList title="In scope" values={plan.scope} />
@@ -745,8 +921,12 @@ export function PlanArtifactView({
 
           <FlowGraph
             flows={plan.flows}
+            plan={plan}
+            candidates={candidates}
+            customArchitectureMermaid={customArchitectureMermaid}
             driftReport={driftReport}
             onRefreshDrift={onRefreshDrift}
+            onUpdateFlows={onUpdateFlows}
           />
         </section>
 
@@ -760,34 +940,41 @@ export function PlanArtifactView({
             <h3>Ordered task slices</h3>
             <p className={styles.sectionNote}>
               Each slice gives you two quality-calibrated model options—click
-              either option pill (or choose from Other…) to recalculate cost and
-              Handoff Studio exports live.
+              either option pill (or choose from Other…) to recalculate
+              reasoning, cost, DAG diagrams, and Handoff Studio exports live.
             </p>
           </div>
 
           <ol className={styles.taskList}>
             {plan.tasks.map((task, index) => {
               const candidate = candidates.find((c) => c.model === task.model);
-              const taskUsd = candidate
+              const baseTaskUsd = candidate
                 ? estimateTaskUsd(task, candidate)
                 : null;
+              const taskUsd =
+                baseTaskUsd !== null ? baseTaskUsd * runMultiplier : null;
               const hasCandidateInList = candidates.some(
                 (c) => c.model === task.model,
               );
               const pairCacheKey = `${plan.title}::${task.id}::${candidates
                 .map((c) => c.model)
                 .join(",")}`;
-              let twoOptions = pinnedPairCacheRef.current.get(pairCacheKey);
-              if (!twoOptions) {
-                twoOptions = resolveTwoUiModelOptions({
-                  task,
-                  projectScale: plan.projectScale,
-                  planTitle: plan.title,
-                  planGoal: plan.goal,
-                  candidates,
-                  strict,
-                });
-                pinnedPairCacheRef.current.set(pairCacheKey, twoOptions);
+              const cachedIds =
+                pinnedModelIdsCacheRef.current.get(pairCacheKey);
+              const twoOptions = resolveTwoUiModelOptions({
+                task,
+                projectScale: plan.projectScale,
+                planTitle: plan.title,
+                planGoal: plan.goal,
+                candidates,
+                strict,
+                pinnedModelIds: cachedIds,
+              });
+              if (!cachedIds && twoOptions.length >= 2) {
+                pinnedModelIdsCacheRef.current.set(pairCacheKey, [
+                  twoOptions[0]!.candidate.model,
+                  twoOptions[1]!.candidate.model,
+                ]);
               }
               const isCustomThirdModel =
                 twoOptions.length > 0 &&
@@ -897,7 +1084,11 @@ export function PlanArtifactView({
                     >
                       {twoOptions.map((opt, optIdx) => {
                         const isSelected = opt.candidate.model === task.model;
-                        const optUsd = estimateTaskUsd(task, opt.candidate);
+                        const baseOptUsd = estimateTaskUsd(task, opt.candidate);
+                        const optUsd =
+                          baseOptUsd !== null
+                            ? baseOptUsd * runMultiplier
+                            : null;
                         const costTag =
                           opt.candidate.billing === "local"
                             ? "$0 local"
@@ -1259,6 +1450,7 @@ export function PlanArtifactView({
         candidates={candidates}
         strict={strict}
         quotaMode={quotaMode}
+        customArchitectureMermaid={customArchitectureMermaid}
         bridgeConnected={bridgeConnected}
         bridgeRepoName={bridgeRepoName}
         onApplyOverBridge={onApplyOverBridge}

@@ -2,15 +2,14 @@
 
 **Learner’s Name:** Aaradhya Nagilla
 **Registration No.:** 240410700148
-**Program Name:** Integrated B.Tech in Computer Science Engineering (Artificial Intelligence and Machine Learning)
+**Program Name:** Integrated B.Tech in Computer Science Engineering (Artificial Intelligence and Machine Learning) (2024-2028)
 **Semester:** 5th
 **Location:** Polaris School of Technology, Bengaluru, Karnataka
 **Industry Partner:** Futuretalks Services Private Limited
 **Phone No.:**
 **Email:** 
 **OJT Start Date:** 01/09/2026
-**OJT End Date:**
-**Journal Through:** 19/11/2026
+**Journal Through:** 26/11/2026
 **OJT Timings:** Monday to Saturday, 9:30 AM – 7:30 PM
 **Department:** Computer Science Engineering
 **Designation:** Data Science Engineer
@@ -1892,5 +1891,167 @@ Next.js, TypeScript, Git, run-record examples and the browser reader tests.
 Browser run reader recorded, with follow-on web planning outlined.
 
 <!-- Evidence: Git commit 4028a41 and the previous logbook's presentation planning notes -->
+
+---
+
+### DAILY ACTIVITY JOURNAL - Day 70
+**Date:** 20/11/2026
+
+**MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
+
+Retrospective review. The web reader introduced in the 19 November update provides a local view of a development run. Its value comes from showing the original run evidence and keeping review status visible alongside the results.
+
+**Tasks Carried Out Today**
+
+Use the workspace reader and its parser as an example. Trace file selection through JSON parsing and record validation, then compare how the interface handles a supported run, a malformed file and an unsupported schema version.
+
+**Key Learnings/Observations**
+
+Successful parsing establishes that the reader can display the record. Human acceptance still requires evidence from the review workflow.
+
+**Tools, Equipment, Technology or Techniques Used**
+
+Next.js, TypeScript, local run JSON and the development-record parser tests.
+
+**Special Achievements**
+
+Import review outline covering file limits, schema checks and invalid replacements.
+
+<!-- Project context: Git commit 4028a41, workspace/run-reader.tsx and development-record tests -->
+
+---
+
+### DAILY ACTIVITY JOURNAL - Day 71
+**Date:** 21/11/2026
+
+**MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
+
+Retrospective review. A run can carry a configured model, a tool-reported model, token counts and an estimated cost. Each field answers a different question about the run and needs a clear label in the browser.
+
+**Tasks Carried Out Today**
+
+Trace which run fields feed the model identity and cost displays. Compare an API-rate estimate with the subscription case and outline how the view should describe a missing provider-reported model or cash cost.
+
+**Key Learnings/Observations**
+
+Reported usage can be available while billing remains unknown. The cost label should make the basis of any number clear.
+
+**Tools, Equipment, Technology or Techniques Used**
+
+Development-run JSON, TypeScript cost helpers and dated Alpha verification notes.
+
+**Special Achievements**
+
+Evidence interpretation notes for model attribution, usage and estimated cost.
+
+<!-- Project context: Git commit 4028a41, development-record.ts and docs/design/ALPHA_IMPLEMENTATION.md -->
+
+---
+
+### DAILY ACTIVITY JOURNAL - Day 72
+**Date:** 23/11/2026
+
+**MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
+
+Retrospective review. The handoff from a local development run to a browser viewer makes the workflow easier to explain. The local run remains the evidence source for code changes, verification and any review.
+
+**Tasks Carried Out Today**
+
+Map the development handoff using the local tour, CLI output and browser reader. Identify what a viewer can learn from the run file and which claims still depend on source state or a signed-off review.
+
+**Key Learnings/Observations**
+
+A named check is easiest to interpret when a reviewer can link it to the relevant task and recorded code change.
+
+**Tools, Equipment, Technology or Techniques Used**
+
+AnvilMark CLI, Git, example run records and the Next.js workspace viewer.
+
+**Special Achievements**
+
+Local-to-browser handoff outline linking source records to the displayed evidence.
+
+<!-- Project context: Git commits f37039b, 2f65e3d and 4028a41 -->
+
+---
+
+### DAILY ACTIVITY JOURNAL - Day 73
+**Date:** 24/11/2026
+
+**MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
+
+Retrospective review. The earlier Model Atlas and the development pilot offer two kinds of model-selection evidence. Catalog observations help users identify candidates, while the pilot illustrates what a controlled task comparison can measure.
+
+**Tasks Carried Out Today**
+
+Outline a candidate comparison for a project with known deployment restrictions. Record the workload, candidate identifiers and catalog sources, then list the task-specific checks a local trial would need.
+
+**Key Learnings/Observations**
+
+A published score is easiest to apply when the reviewer knows which model version, evaluation task and metric it describes.
+
+**Tools, Equipment, Technology or Techniques Used**
+
+Model Atlas, SQLite catalog records, dated benchmark sources and October pilot notes.
+
+**Special Achievements**
+
+Model comparison outline connecting catalog evidence to a proposed local evaluation.
+
+<!-- Project context: Git commit 2545bf3, docs/vnext/model-atlas.md and the 17 October pilot observation -->
+
+---
+
+### DAILY ACTIVITY JOURNAL - Day 74
+**Date:** 25/11/2026
+
+**MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
+
+Retrospective review. The post-presentation web plan focused on giving users a clearer entry point. Intake, candidate choice, task breakdown and a local handoff formed the proposed sequence.
+
+**Tasks Carried Out Today**
+
+Outline the information a prompt-led flow needs for a useful first plan. Include the goal, constraints and expected deliverable, then identify where a user should review model alternatives and estimated usage before exporting.
+
+**Key Learnings/Observations**
+
+Open questions belong in the draft when an input is missing. Preserving them keeps downstream decisions reviewable.
+
+**Tools, Equipment, Technology or Techniques Used**
+
+Previous presentation planning notes, editable contract examples and local handoff documentation.
+
+**Special Achievements**
+
+Proposed web planning flow from user input to a reviewable local handoff.
+
+<!-- Project context: Follow-on presentation planning described in the 19 November journal entry -->
+
+---
+
+### DAILY ACTIVITY JOURNAL - Day 75
+**Date:** 26/11/2026
+
+**MY SPACE (My thoughts / My Sketch / My Notes / Things to Remember)**
+
+The 26 November commits record the move from the Alpha run reader toward a prompt-led Beta planner. The changes connect project intake and model selection with planning output and a local CLI handoff.
+
+**Tasks Carried Out Today**
+
+The dated changes added the Beta prompt and plan screens, model routing and streaming updates for the planning interaction. Companion CLI commands added plan import and context export. Focused tests covered planning and handoff behavior.
+
+**Key Learnings/Observations**
+
+Model choice and catalog freshness can change the interpretation of a plan. Both should be visible when reviewing the output.
+
+**Tools, Equipment, Technology or Techniques Used**
+
+Next.js, TypeScript, streaming events, AnvilMark CLI and planner tests.
+
+**Special Achievements**
+
+Prompt-led Beta planner, model selection and local plan handoff recorded in the dated changes.
+
+<!-- Evidence: Git commits 8966b12, 31ec89b, 1576ce7 and dc55372 -->
 
 ---

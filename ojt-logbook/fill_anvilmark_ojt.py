@@ -159,20 +159,19 @@ def draw_learner(canvas, height, details):
     )
     for key, x, baseline, width in fields:
         single_line(canvas, height, details.get(key, ""), x, baseline, width)
-    program = wrap_text(details["Program Name"], 335, FONT, 9.5)
+    program_name = details["Program Name"]
+    degree, separator, specialization = program_name.partition(" (")
+    program = wrap_text(program_name, 335, FONT, 9.5)
+    if len(program) > 1 and separator:
+        formatted_program = (degree, "(" + specialization)
+        if all(stringWidth(line, FONT, 9.5) <= 335 for line in formatted_program):
+            program = formatted_program
     if len(program) > 2:
         raise ValueError("Program name exceeds the space on the learner page.")
     for index, line in enumerate(program):
-        single_line(canvas, height, line, 159, 617 + index * 12, 335, size=9.5)
+        baseline = 617 - (len(program) - 1 - index) * 12
+        single_line(canvas, height, line, 159, baseline, 335, size=9.5)
     single_line(canvas, height, date_label(read_date(details["OJT Start Date"])), 372, 588.5, 120)
-    # There is no preprinted end-date field. The last row inside the learner
-    # details box has room for a short, separately labeled line.
-    end = details.get("OJT End Date", "")
-    end_label = date_label(read_date(end)) if end else "Pending allotted final external viva date"
-    single_line(canvas, height, f"OJT End Date: {end_label}", 80, 699, 219, size=8)
-    project, track = details.get("Project"), details.get("Project Track")
-    if project and track:
-        single_line(canvas, height, f"Project: {project} ({track})", 307, 699, 186, size=8)
 
 
 def draw_contacts(canvas, height, details):

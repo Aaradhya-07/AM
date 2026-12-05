@@ -55,6 +55,27 @@ describe("Supabase configuration", () => {
 });
 
 describe("OAuth callback", () => {
+  it("redirects on the public origin when the proxy supplies a loopback URL", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://public.example");
+    const { GET } = await import("../app/auth/callback/route");
+    auth.exchangeCodeForSession.mockResolvedValue({ error: null });
+    auth.createClient.mockResolvedValue({
+      auth: { exchangeCodeForSession: auth.exchangeCodeForSession },
+    });
+
+    const callback = new URL("https://localhost:3000/auth/callback");
+    const missingCode = await GET(new Request(callback));
+    expect(new URL(missingCode.headers.get("location")!).origin).toBe(
+      "https://public.example",
+    );
+
+    callback.searchParams.set("code", "abc");
+    const success = await GET(new Request(callback));
+    expect(success.headers.get("location")).toBe(
+      "https://public.example/workspace",
+    );
+  });
+
   it("returns provider errors to the sign-in page", async () => {
     const { GET } = await import("../app/auth/callback/route");
     const response = await GET(

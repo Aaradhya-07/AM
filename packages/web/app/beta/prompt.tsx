@@ -50,7 +50,7 @@ import {
   RepoOutcomesSummarySchema,
   type RepoOutcomesSummary,
 } from "../../lib/outcome-priors";
-import type { PlanningInput } from "../../lib/planner";
+import type { GeneratedPlan, PlanningInput } from "../../lib/planner";
 import {
   defaultRoutingPreferences,
   formatRoutingSummary,
@@ -66,6 +66,11 @@ import {
   pickCrossVendorReviewer,
   type SliceContractSpec,
 } from "../../lib/slice-contracts";
+import {
+  applyInteractiveTaskModelSwitch,
+  recalibratePlanInClient,
+  swapArchitectureDecisionItem,
+} from "../../lib/slice-router";
 import { useAuth } from "../components/auth-provider";
 import { HistoryDrawer } from "./history-drawer";
 import {
@@ -299,6 +304,11 @@ function toAssistantEntry(
       questions: turn.questions,
     };
   }
+  const originalTaskReasons: Record<string, { model: string; why: string }> =
+    {};
+  for (const task of turn.plan.tasks) {
+    originalTaskReasons[task.id] = { model: task.model, why: task.why };
+  }
   return {
     id,
     role: "assistant",
@@ -308,6 +318,8 @@ function toAssistantEntry(
     candidates: turn.candidates,
     catalogDate: turn.catalogDate,
     strict: turn.strict,
+    originalArchitecture: turn.plan.architecture.map((item) => ({ ...item })),
+    originalTaskReasons,
   };
 }
 
@@ -524,6 +536,7 @@ export function BetaPrompt({
           setDriftReport(event.data);
         } else if (event.type === "outcomes_updated") {
           setRepoOutcomes(event.data);
+          recalibrateActivePlans({ nextOutcomes: event.data });
         } else if (event.type === "plan_applied") {
           void fetchBridgeDrift(bridgeConfig)
             .then((nextDrift) => setDriftReport(nextDrift))
@@ -558,9 +571,72 @@ export function BetaPrompt({
     );
   }
 
+  function recalibrateActivePlans(overrides: {
+    nextPrefs?: RoutingPreferences;
+    nextStrict?: boolean;
+    nextOutcomes?: RepoOutcomesSummary | null;
+  }) {
+    const effectivePrefs = overrides.nextPrefs ?? routingPrefs;
+    const effectiveStrict = overrides.nextStrict ?? strict;
+    const effectiveOutcomes =
+      overrides.nextOutcomes !== undefined
+        ? overrides.nextOutcomes
+        : repoOutcomes;
+
+    setEntries((current) => {
+      const latestPlanIdx = [...current]
+        .map((e, i) => (e.role === "assistant" && e.mode === "plan" ? i : -1))
+        .filter((i) => i >= 0)
+        .pop();
+      if (latestPlanIdx === undefined) return current;
+
+      const updated = current.map((item, idx) => {
+        if (
+          idx !== latestPlanIdx ||
+          item.role !== "assistant" ||
+          item.mode !== "plan"
+        ) {
+          return item;
+        }
+        const recalibrated = recalibratePlanInClient({
+          plan: item.plan,
+          prefs: effectivePrefs,
+          existingCandidates: item.candidates,
+          selfHostedModels: ossModels,
+          outcomes: effectiveOutcomes,
+          repoStack: repoContext
+            ? {
+                languages: repoContext.languages,
+                frameworks: repoContext.frameworks,
+              }
+            : null,
+          strict: effectiveStrict,
+          catalogDate: item.catalogDate,
+        });
+        return {
+          ...item,
+          plan: recalibrated.plan,
+          candidates: recalibrated.candidates,
+          strict: effectiveStrict,
+        };
+      });
+
+      const threadId = activeThreadId ?? createThreadId();
+      if (!activeThreadId) setActiveThreadId(threadId);
+      persistThread(threadId, updated, repoContext);
+      return updated;
+    });
+  }
+
   function updateRoutingPrefs(next: RoutingPreferences) {
     setRoutingPrefs(next);
     saveRoutingPrefsForUser(next, authUserId);
+    recalibrateActivePlans({ nextPrefs: next });
+  }
+
+  function handleToggleStrict(nextStrict: boolean) {
+    setStrict(nextStrict);
+    recalibrateActivePlans({ nextStrict });
   }
 
   function toggleSubscription(subId: SubscriptionId) {
@@ -719,6 +795,7 @@ export function BetaPrompt({
         return;
       }
       setRepoOutcomes(parsed.data);
+      recalibrateActivePlans({ nextOutcomes: parsed.data });
       setRepoOpen(false);
     } catch {
       setRepoError(
@@ -748,7 +825,10 @@ export function BetaPrompt({
           persistThread(activeThreadId, entries, snapshot.repoContext);
         }
       }
-      if (snapshot.outcomes) setRepoOutcomes(snapshot.outcomes);
+      if (snapshot.outcomes) {
+        setRepoOutcomes(snapshot.outcomes);
+        recalibrateActivePlans({ nextOutcomes: snapshot.outcomes });
+      }
       if (snapshot.drift) setDriftReport(snapshot.drift);
       setRepoOpen(false);
     } catch (err) {
@@ -785,6 +865,7 @@ export function BetaPrompt({
         runChecks: false,
       });
       setRepoOutcomes(res.outcomes);
+      recalibrateActivePlans({ nextOutcomes: res.outcomes });
       const passedCount = res.calibration.trials.filter((t) => t.passed).length;
       setCalibrationStatusNote(
         `Calibrated ${res.calibration.trials.length} trial(s) across ${res.calibration.commits.length} commit(s) (${passedCount} passed).`,
@@ -873,23 +954,27 @@ export function BetaPrompt({
           return item;
         }
         changed = true;
-        const prunedAlternatives = targetTask.alternatives.filter(
-          (alt) => alt.model !== nextModelId,
-        );
-        const prevCandidate = item.candidates.find(
-          (c) => c.model === targetTask.model,
-        );
-        const nextAlternatives =
-          prevCandidate &&
-          !prunedAlternatives.some((alt) => alt.model === targetTask.model)
-            ? [
-                {
-                  model: targetTask.model,
-                  tradeoff: `Original planner recommendation (${prevCandidate.tier} tier).`,
-                },
-                ...prunedAlternatives,
-              ].slice(0, 2)
-            : prunedAlternatives;
+
+        const nextOriginalReasons = {
+          ...(item.originalTaskReasons ?? {}),
+        };
+        if (!nextOriginalReasons[targetTask.id]) {
+          nextOriginalReasons[targetTask.id] = {
+            model: targetTask.model,
+            why: targetTask.why,
+          };
+        }
+
+        const switched = applyInteractiveTaskModelSwitch({
+          task: targetTask,
+          nextModelId,
+          candidates: item.candidates,
+          projectScale: item.plan.projectScale,
+          planTitle: item.plan.title,
+          planGoal: item.plan.goal,
+          strict: item.strict,
+          originalTask: nextOriginalReasons[targetTask.id],
+        });
 
         const nextTasks = item.plan.tasks.map((task, idx) => {
           if (idx !== taskIndex) return task;
@@ -905,13 +990,15 @@ export function BetaPrompt({
             : undefined;
           return {
             ...task,
-            model: nextModelId,
-            alternatives: nextAlternatives,
+            model: switched.model,
+            why: switched.why,
+            alternatives: switched.alternatives,
             ...(updatedContract ? { contract: updatedContract } : {}),
           };
         });
         return {
           ...item,
+          originalTaskReasons: nextOriginalReasons,
           plan: {
             ...item.plan,
             tasks: nextTasks,
@@ -947,7 +1034,16 @@ export function BetaPrompt({
         if (!targetTask) return item;
         changed = true;
         const nextTasks = item.plan.tasks.map((task, idx) =>
-          idx === taskIndex ? { ...task, contract: nextContract } : task,
+          idx === taskIndex
+            ? {
+                ...task,
+                checks:
+                  nextContract.verificationCommands.length > 0
+                    ? [...nextContract.verificationCommands]
+                    : task.checks,
+                contract: nextContract,
+              }
+            : task,
         );
         return {
           ...item,
@@ -984,29 +1080,89 @@ export function BetaPrompt({
         const choice = item.plan.architecture[decisionIndex];
         if (!choice) return item;
         changed = true;
+
+        const baseOrigArch =
+          item.originalArchitecture ??
+          item.plan.architecture.map((entry) => ({ ...entry }));
+        const origChoice = baseOrigArch[decisionIndex];
+        const { swapped, revertedToOriginal } = swapArchitectureDecisionItem(
+          choice,
+          origChoice,
+        );
+
         const nextArchitecture = item.plan.architecture.map((entry, idx) =>
-          idx === decisionIndex
-            ? {
-                ...entry,
-                decision: entry.alternative,
-                alternative: entry.decision,
-              }
-            : entry,
+          idx === decisionIndex ? swapped : entry,
         );
         const existingEdited = new Set(item.editedArchitectureIndices ?? []);
-        if (existingEdited.has(decisionIndex)) {
+        if (revertedToOriginal) {
           existingEdited.delete(decisionIndex);
         } else {
           existingEdited.add(decisionIndex);
         }
         return {
           ...item,
+          originalArchitecture: baseOrigArch,
           plan: {
             ...item.plan,
             architecture: nextArchitecture,
           },
           editedArchitectureIndices: [...existingEdited].sort((a, b) => a - b),
         };
+      });
+
+      if (changed) {
+        const threadId = activeThreadId ?? createThreadId();
+        if (!activeThreadId) setActiveThreadId(threadId);
+        persistThread(threadId, updated, repoContext);
+      }
+      return updated;
+    });
+  }
+
+  function handleUpdateFlows(
+    entryId: number,
+    nextFlows: GeneratedPlan["flows"],
+    customMermaid?: string,
+  ) {
+    setEntries((current) => {
+      let changed = false;
+      const updated = current.map((item) => {
+        if (
+          item.id !== entryId ||
+          item.role !== "assistant" ||
+          item.mode !== "plan"
+        ) {
+          return item;
+        }
+        changed = true;
+        const uniqueBoundaries = [
+          ...new Set(nextFlows.map((f) => f.boundary.trim()).filter(Boolean)),
+        ].slice(0, 20);
+        const nextTasks = item.plan.tasks.map((task) =>
+          task.contract
+            ? {
+                ...task,
+                contract: {
+                  ...task.contract,
+                  expectedBoundaries: uniqueBoundaries,
+                },
+              }
+            : task,
+        );
+        const nextEntry = {
+          ...item,
+          plan: {
+            ...item.plan,
+            flows: nextFlows,
+            tasks: nextTasks,
+          },
+        };
+        if (customMermaid?.trim()) {
+          nextEntry.customArchitectureMermaid = customMermaid.trim();
+        } else {
+          delete nextEntry.customArchitectureMermaid;
+        }
+        return nextEntry;
       });
 
       if (changed) {
@@ -1656,7 +1812,7 @@ export function BetaPrompt({
             <input
               type="checkbox"
               checked={strict}
-              onChange={(event) => setStrict(event.target.checked)}
+              onChange={(event) => handleToggleStrict(event.target.checked)}
             />
             <span>Strict security review</span>
           </label>
@@ -1923,7 +2079,10 @@ export function BetaPrompt({
                 <button
                   type="button"
                   className={styles.textButton}
-                  onClick={() => setRepoOutcomes(null)}
+                  onClick={() => {
+                    setRepoOutcomes(null);
+                    recalibrateActivePlans({ nextOutcomes: null });
+                  }}
                 >
                   Clear
                 </button>
@@ -2151,6 +2310,10 @@ export function BetaPrompt({
                             catalogDate={entry.catalogDate}
                             strict={entry.strict}
                             quotaMode={routingPrefs.quotaMode ?? "plenty"}
+                            routingPrefs={routingPrefs}
+                            customArchitectureMermaid={
+                              entry.customArchitectureMermaid
+                            }
                             editedArchitectureIndices={
                               entry.editedArchitectureIndices ?? []
                             }
@@ -2195,6 +2358,15 @@ export function BetaPrompt({
                                 decisionIndex,
                               )
                             }
+                            onUpdateFlows={(nextFlows, customMermaid) =>
+                              handleUpdateFlows(
+                                entry.id,
+                                nextFlows,
+                                customMermaid,
+                              )
+                            }
+                            onSimulateRoutingPrefs={updateRoutingPrefs}
+                            onToggleStrict={handleToggleStrict}
                           />
                         )}
                       </div>
@@ -2305,7 +2477,10 @@ export function BetaPrompt({
                   type="button"
                   className={styles.repoChipClear}
                   aria-label="Clear repository outcomes"
-                  onClick={() => setRepoOutcomes(null)}
+                  onClick={() => {
+                    setRepoOutcomes(null);
+                    recalibrateActivePlans({ nextOutcomes: null });
+                  }}
                 >
                   ×
                 </button>

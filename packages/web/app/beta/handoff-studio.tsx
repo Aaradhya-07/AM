@@ -13,11 +13,22 @@ import {
   resolveCandidateLabel,
   type PlanHandoffBundle,
 } from "../../lib/beta-turn";
+import {
+  buildExecutionDagMermaid,
+  buildSystemArchitectureMermaid,
+} from "../../lib/plan-mermaid";
 import type { GeneratedPlan } from "../../lib/planner";
 import type { QuotaMode, RoutableCandidate } from "../../lib/routing-types";
 import styles from "./beta.module.css";
 
-type HandoffTab = "master" | "slices" | "claude" | "cursor" | "codex" | "cli";
+type HandoffTab =
+  | "master"
+  | "slices"
+  | "diagrams"
+  | "claude"
+  | "cursor"
+  | "codex"
+  | "cli";
 
 function slugify(title: string): string {
   const slug = title
@@ -45,6 +56,7 @@ export function LocalHandoffStudio({
   candidates,
   strict,
   quotaMode,
+  customArchitectureMermaid,
   bridgeConnected = false,
   bridgeRepoName = null,
   onApplyOverBridge,
@@ -53,6 +65,7 @@ export function LocalHandoffStudio({
   candidates: readonly RoutableCandidate[];
   strict: boolean;
   quotaMode?: QuotaMode | undefined;
+  customArchitectureMermaid?: string | undefined;
   bridgeConnected?: boolean | undefined;
   bridgeRepoName?: string | null | undefined;
   onApplyOverBridge?:
@@ -65,15 +78,38 @@ export function LocalHandoffStudio({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [bridgeApplyState, setBridgeApplyState] = useState<{
     status: "idle" | "applying" | "applied" | "error";
+    appliedSignature?: string;
     writtenFiles?: string[];
     error?: string;
   }>({ status: "idle" });
 
   const slug = slugify(plan.title);
-  const masterPrompt = buildMasterHandoffPrompt(plan, candidates, strict);
+  const masterPrompt = buildMasterHandoffPrompt(
+    plan,
+    candidates,
+    strict,
+    customArchitectureMermaid,
+  );
   const claudeMdSection = buildClaudeMdSection(plan, candidates, strict);
   const cursorRuleMdc = buildCursorRuleMdc(plan, candidates, strict);
   const codexAgentsSection = buildCodexAgentsSection(plan, candidates, strict);
+  const archMermaid =
+    customArchitectureMermaid?.trim() || buildSystemArchitectureMermaid(plan);
+  const dagMermaid = buildExecutionDagMermaid(plan, candidates);
+  const combinedMermaidDoc = [
+    `%% 1. System & Trust-Boundary Architecture (${plan.title})`,
+    archMermaid,
+    "",
+    `%% 2. Parallel Execution Wave & Model Routing DAG (${plan.title})`,
+    dagMermaid,
+  ].join("\n");
+  const currentSignature = `${masterPrompt}::${cursorRuleMdc}::${quotaMode ?? "plenty"}`;
+  const isSyncedWithRepo =
+    bridgeApplyState.status === "applied" &&
+    bridgeApplyState.appliedSignature === currentSignature;
+  const hasUnappliedEdits =
+    bridgeApplyState.status === "applied" &&
+    bridgeApplyState.appliedSignature !== currentSignature;
   const bundleFilename = `${slug}.anvilmark-plan.json`;
   const applyCommand = `anvilmark apply-plan --file ~/Downloads/${bundleFilename} --target all`;
 
@@ -103,10 +139,12 @@ export function LocalHandoffStudio({
         strict,
         new Date().toISOString(),
         quotaMode,
+        customArchitectureMermaid,
       );
       const res = await onApplyOverBridge(bundle);
       setBridgeApplyState({
         status: "applied",
+        appliedSignature: currentSignature,
         writtenFiles: res.writtenFiles,
       });
     } catch (err) {
@@ -198,9 +236,11 @@ export function LocalHandoffStudio({
             >
               {bridgeApplyState.status === "applying"
                 ? "Applying to repo…"
-                : bridgeApplyState.status === "applied"
+                : isSyncedWithRepo
                   ? `Applied to ${bridgeRepoName ?? "repo"} ✓`
-                  : `Apply to ${bridgeRepoName ?? "local repo"} ⚡`}
+                  : hasUnappliedEdits
+                    ? `Sync edits to ${bridgeRepoName ?? "repo"} ⚡`
+                    : `Apply to ${bridgeRepoName ?? "local repo"} ⚡`}
             </button>
           )}
           <button
@@ -228,13 +268,20 @@ export function LocalHandoffStudio({
         </div>
       </div>
 
-      {bridgeApplyState.status === "applied" && (
+      {isSyncedWithRepo && (
         <div className={styles.bridgeApplyFeedback} role="status">
           <strong>Applied directly over local bridge ✓</strong>
           {bridgeApplyState.writtenFiles &&
             bridgeApplyState.writtenFiles.length > 0 && (
               <span>Updated: {bridgeApplyState.writtenFiles.join(", ")}</span>
             )}
+        </div>
+      )}
+
+      {hasUnappliedEdits && (
+        <div className={styles.bridgeApplyFeedback} role="status">
+          <strong>Plan modified since last apply</strong>
+          <span>Click Sync edits above to update your local repository.</span>
         </div>
       )}
 
@@ -266,6 +313,15 @@ export function LocalHandoffStudio({
           onClick={() => setTab("slices")}
         >
           Per-task slices ({plan.tasks.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "diagrams"}
+          className={`${styles.handoffTab} ${tab === "diagrams" ? styles.handoffTabActive : ""}`}
+          onClick={() => setTab("diagrams")}
+        >
+          Diagrams (.mmd)
         </button>
         <button
           type="button"
@@ -379,6 +435,18 @@ export function LocalHandoffStudio({
         </div>
       )}
 
+      {tab === "diagrams" &&
+        renderCodeTab({
+          tabKey: "diagrams",
+          targetLabel: `${slug}.architecture.mmd · Architecture & Execution Wave Mermaid`,
+          copyId: "diagrams",
+          copyLabel: "Copy Mermaid (.mmd)",
+          downloadLabel: `Download ${slug}.mmd`,
+          filename: `${slug}.mmd`,
+          mimeType: "text/plain;charset=utf-8",
+          content: combinedMermaidDoc,
+        })}
+
       {tab === "claude" &&
         renderCodeTab({
           tabKey: "claude",
@@ -482,6 +550,7 @@ export function LocalHandoffStudio({
                         strict,
                         undefined,
                         quotaMode,
+                        customArchitectureMermaid,
                       ),
                       "application/json;charset=utf-8",
                     )
@@ -539,6 +608,7 @@ export function LocalHandoffStudio({
                   strict,
                   undefined,
                   quotaMode,
+                  customArchitectureMermaid,
                 )}
               </code>
             </pre>

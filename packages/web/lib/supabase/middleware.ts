@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { getAuthRedirectOrigin } from "./auth-origin";
 import { getSupabaseConfig } from "./config";
 
 export async function updateSession(request: NextRequest) {
@@ -12,7 +13,10 @@ export async function updateSession(request: NextRequest) {
   // If OAuth provider redirected to root or other page with an auth code, forward to callback
   const code = request.nextUrl.searchParams.get("code");
   if (code && !request.nextUrl.pathname.startsWith("/auth/callback")) {
-    const callbackUrl = new URL("/auth/callback", request.url);
+    const callbackUrl = new URL(
+      "/auth/callback",
+      getAuthRedirectOrigin(request.url),
+    );
     callbackUrl.searchParams.set("code", code);
     const next =
       request.nextUrl.pathname === "/" || request.nextUrl.pathname === "/login"
