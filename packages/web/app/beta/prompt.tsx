@@ -441,6 +441,11 @@ export function BetaPrompt({
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const [entries, setEntries] = useState<ThreadEntry[]>([]);
+  const [selectedPlanEntryId, setSelectedPlanEntryId] = useState<number | null>(
+    null,
+  );
+  const [planExpanded, setPlanExpanded] = useState(false);
+  const [mobilePane, setMobilePane] = useState<"chat" | "plan">("plan");
   const [busy, setBusy] = useState(false);
   const [coldLoading, setColdLoading] = useState(false);
   const [streamState, setStreamState] = useState<LiveStreamState | null>(null);
@@ -487,14 +492,21 @@ export function BetaPrompt({
   const keyReady =
     provider === "configured" || hasServerKey || activeKey.trim().length > 0;
 
-  const latestPlanEntry = [...entries]
-    .reverse()
-    .find(
-      (
-        item,
-      ): item is Extract<ThreadEntry, { role: "assistant"; mode: "plan" }> =>
-        item.role === "assistant" && item.mode === "plan",
-    );
+  const planEntries = entries.filter(
+    (
+      item,
+    ): item is Extract<ThreadEntry, { role: "assistant"; mode: "plan" }> =>
+      item.role === "assistant" && item.mode === "plan",
+  );
+  const latestPlanEntry = planEntries[planEntries.length - 1];
+  const activePlanEntry =
+    (selectedPlanEntryId !== null
+      ? planEntries.find((item) => item.id === selectedPlanEntryId)
+      : undefined) ?? latestPlanEntry;
+  const activePlanRevision = activePlanEntry
+    ? planEntries.findIndex((item) => item.id === activePlanEntry.id) + 1
+    : 0;
+  const hasPlan = Boolean(activePlanEntry);
 
   useEffect(() => {
     setSavedThreads(loadSavedThreads());
@@ -590,9 +602,10 @@ export function BetaPrompt({
         .pop();
       if (latestPlanIdx === undefined) return current;
 
+      const targetId = selectedPlanEntryId ?? current[latestPlanIdx]?.id;
       const updated = current.map((item, idx) => {
         if (
-          idx !== latestPlanIdx ||
+          (item.id !== targetId && idx !== latestPlanIdx) ||
           item.role !== "assistant" ||
           item.mode !== "plan"
         ) {
@@ -1352,6 +1365,10 @@ export function BetaPrompt({
       const newEntry = toAssistantEntry(assistantId, data);
       const completedEntries = [...params.nextEntries, newEntry];
       setEntries(completedEntries);
+      if (newEntry.mode === "plan") {
+        setSelectedPlanEntryId(newEntry.id);
+        setMobilePane("plan");
+      }
       persistThread(
         params.threadId,
         completedEntries,
@@ -1505,6 +1522,9 @@ export function BetaPrompt({
     setStreamState(null);
     setActiveThreadId(null);
     setEntries([]);
+    setSelectedPlanEntryId(null);
+    setPlanExpanded(false);
+    setMobilePane("plan");
     setRepoContext(null);
     setRepoError(null);
     setTurnError(null);
@@ -1520,6 +1540,9 @@ export function BetaPrompt({
     setStreamState(null);
     setTurnError(null);
     setPrompt("");
+    setSelectedPlanEntryId(null);
+    setPlanExpanded(false);
+    setMobilePane("plan");
 
     const maxId = thread.entries.reduce(
       (max, entry) => Math.max(max, entry.id),
@@ -2129,413 +2152,589 @@ export function BetaPrompt({
       id="main"
       className={styles.stage}
       data-active={active ? "true" : "false"}
+      data-split={hasPlan ? "true" : "false"}
+      data-expanded={hasPlan && planExpanded ? "true" : "false"}
+      data-mobile-pane={mobilePane}
     >
-      {!active && (
-        <div className={styles.idleTopBar}>
+      {hasPlan && (
+        <div
+          className={styles.mobileWorkspaceTabs}
+          role="tablist"
+          aria-label="Workspace view"
+        >
           <button
             type="button"
-            className={styles.historyButton}
-            aria-expanded={historyOpen}
-            onClick={() => setHistoryOpen(true)}
+            role="tab"
+            aria-selected={mobilePane === "plan"}
+            className={`${styles.mobileWorkspaceTab} ${
+              mobilePane === "plan" ? styles.mobileWorkspaceTabActive : ""
+            }`}
+            onClick={() => setMobilePane("plan")}
           >
-            <svg
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 18 18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3.25 9a5.75 5.75 0 1 0 1.4-3.75M3.25 3.75v2.75H6" />
-              <path d="M9 6.25V9l2 1.25" />
-            </svg>
-            <span>History</span>
-            {savedThreads.length > 0 && (
-              <span className={styles.historyCountPill}>
-                {savedThreads.length}
-              </span>
-            )}
+            Specification ({activePlanEntry?.plan.tasks.length ?? 0} slices)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === "chat"}
+            className={`${styles.mobileWorkspaceTab} ${
+              mobilePane === "chat" ? styles.mobileWorkspaceTabActive : ""
+            }`}
+            onClick={() => setMobilePane("chat")}
+          >
+            Chat ({entries.length})
           </button>
         </div>
       )}
 
-      <div className={styles.topSpacer} aria-hidden="true" />
+      <div className={styles.chatColumn}>
+        {!active && (
+          <div className={styles.idleTopBar}>
+            <button
+              type="button"
+              className={styles.historyButton}
+              aria-expanded={historyOpen}
+              onClick={() => setHistoryOpen(true)}
+            >
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox="0 0 18 18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3.25 9a5.75 5.75 0 1 0 1.4-3.75M3.25 3.75v2.75H6" />
+                <path d="M9 6.25V9l2 1.25" />
+              </svg>
+              <span>History</span>
+              {savedThreads.length > 0 && (
+                <span className={styles.historyCountPill}>
+                  {savedThreads.length}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
 
-      <div className={styles.heroWrap} aria-hidden={active}>
-        <div className={styles.heroInner}>
-          <h1>
-            What are you
-            <br className={styles.break} /> building?
-          </h1>
-          <p>
-            Start with an idea. We’ll clarify what matters, lock architecture
-            decisions, route each task to the right model, and build your agent
-            prompt.
-          </p>
+        <div className={styles.topSpacer} aria-hidden="true" />
+
+        <div className={styles.heroWrap} aria-hidden={active}>
+          <div className={styles.heroInner}>
+            <h1>
+              What are you
+              <br className={styles.break} /> building?
+            </h1>
+            <p>
+              Start with an idea. We’ll clarify what matters, lock architecture
+              decisions, route each task to the right model, and build your
+              agent prompt.
+            </p>
+          </div>
         </div>
-      </div>
 
-      <section
-        className={styles.threadArea}
-        aria-label="Conversation"
-        aria-hidden={!active}
-      >
-        {active && (
-          <>
-            <header className={styles.sessionHeader}>
-              <div className={styles.sessionMeta}>
-                <span className={styles.sessionTitle}>
-                  {latestPlanEntry
-                    ? latestPlanEntry.plan.title
-                    : "Planning conversation"}
-                </span>
-                <span className={styles.sessionPill}>
-                  Routing: {formatRoutingSummary(routingPrefs)}
-                </span>
-              </div>
-              <div className={styles.sessionActions}>
-                <button
-                  type="button"
-                  className={styles.historyButton}
-                  aria-expanded={historyOpen}
-                  onClick={() => setHistoryOpen(true)}
-                >
-                  <svg
-                    aria-hidden="true"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 18 18"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+        <section
+          className={styles.threadArea}
+          aria-label="Conversation"
+          aria-hidden={!active}
+        >
+          {active && (
+            <>
+              <header className={styles.sessionHeader}>
+                <div className={styles.sessionMeta}>
+                  <span className={styles.sessionTitle}>
+                    {latestPlanEntry
+                      ? latestPlanEntry.plan.title
+                      : "Planning conversation"}
+                  </span>
+                  <span className={styles.sessionPill}>
+                    Routing: {formatRoutingSummary(routingPrefs)}
+                  </span>
+                </div>
+                <div className={styles.sessionActions}>
+                  <button
+                    type="button"
+                    className={styles.historyButton}
+                    aria-expanded={historyOpen}
+                    onClick={() => setHistoryOpen(true)}
                   >
-                    <path d="M3.25 9a5.75 5.75 0 1 0 1.4-3.75M3.25 3.75v2.75H6" />
-                    <path d="M9 6.25V9l2 1.25" />
-                  </svg>
-                  <span>History</span>
-                  {savedThreads.length > 0 && (
-                    <span className={styles.historyCountPill}>
-                      {savedThreads.length}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className={styles.newChatButton}
-                  onClick={handleReset}
-                >
-                  New chat
-                </button>
-              </div>
-            </header>
+                    <svg
+                      aria-hidden="true"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 18 18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M3.25 9a5.75 5.75 0 1 0 1.4-3.75M3.25 3.75v2.75H6" />
+                      <path d="M9 6.25V9l2 1.25" />
+                    </svg>
+                    <span>History</span>
+                    {savedThreads.length > 0 && (
+                      <span className={styles.historyCountPill}>
+                        {savedThreads.length}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.newChatButton}
+                    onClick={handleReset}
+                  >
+                    New chat
+                  </button>
+                </div>
+              </header>
 
-            <div className={styles.threadScroll} ref={threadScrollRef}>
-              <div className={styles.threadList}>
-                {entries.map((entry, idx) => {
-                  if (entry.role === "user") {
+              <div className={styles.threadScroll} ref={threadScrollRef}>
+                <div className={styles.threadList}>
+                  {entries.map((entry, idx) => {
+                    if (entry.role === "user") {
+                      return (
+                        <div className={styles.userRow} key={entry.id}>
+                          <div className={styles.userBubble}>
+                            {entry.attachments &&
+                              entry.attachments.length > 0 && (
+                                <div
+                                  className={styles.userAttachmentGrid}
+                                  aria-label="Attached images"
+                                >
+                                  {entry.attachments.map((att, attIdx) =>
+                                    att.dataUrl ? (
+                                      <figure
+                                        key={`${att.name}-${attIdx}`}
+                                        className={styles.userAttachmentItem}
+                                      >
+                                        <img
+                                          src={att.dataUrl}
+                                          alt={att.name}
+                                          className={styles.userAttachmentThumb}
+                                        />
+                                        <figcaption>{att.name}</figcaption>
+                                      </figure>
+                                    ) : (
+                                      <span
+                                        key={`${att.name}-${attIdx}`}
+                                        className={styles.userAttachmentPill}
+                                      >
+                                        Image: {att.name}
+                                      </span>
+                                    ),
+                                  )}
+                                </div>
+                              )}
+                            <div>{entry.content}</div>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const hasLaterEntry = idx < entries.length - 1;
+                    const planRevNumber =
+                      entry.mode === "plan"
+                        ? planEntries.findIndex((p) => p.id === entry.id) + 1
+                        : 0;
+                    const isActiveCanvasPlan =
+                      entry.mode === "plan" &&
+                      activePlanEntry?.id === entry.id;
+
                     return (
-                      <div className={styles.userRow} key={entry.id}>
-                        <div className={styles.userBubble}>
-                          {entry.attachments &&
-                            entry.attachments.length > 0 && (
-                              <div
-                                className={styles.userAttachmentGrid}
-                                aria-label="Attached images"
-                              >
-                                {entry.attachments.map((att, attIdx) =>
-                                  att.dataUrl ? (
-                                    <figure
-                                      key={`${att.name}-${attIdx}`}
-                                      className={styles.userAttachmentItem}
-                                    >
-                                      <img
-                                        src={att.dataUrl}
-                                        alt={att.name}
-                                        className={styles.userAttachmentThumb}
-                                      />
-                                      <figcaption>{att.name}</figcaption>
-                                    </figure>
-                                  ) : (
-                                    <span
-                                      key={`${att.name}-${attIdx}`}
-                                      className={styles.userAttachmentPill}
-                                    >
-                                      Image: {att.name}
-                                    </span>
-                                  ),
-                                )}
-                              </div>
-                            )}
-                          <div>{entry.content}</div>
+                      <div className={styles.assistantRow} key={entry.id}>
+                        <AssistantAvatar />
+                        <div className={styles.assistantContent}>
+                          <p className={styles.assistantProse}>{entry.reply}</p>
+
+                          {entry.mode === "clarify" && (
+                            <ClarificationWidget
+                              questions={entry.questions}
+                              answered={hasLaterEntry || busy}
+                              routingPrefs={routingPrefs}
+                              onRoutingPrefsChange={updateRoutingPrefs}
+                              onSubmitAnswers={(summary) =>
+                                submitUserMessage(summary, { forcePlan: true })
+                              }
+                              onSkipDefaults={() =>
+                                submitUserMessage(
+                                  "Use clean, pragmatic defaults for v1 and generate the implementation plan.",
+                                  { forcePlan: true },
+                                )
+                              }
+                            />
+                          )}
+
+                          {entry.mode === "plan" && (
+                            <button
+                              type="button"
+                              aria-pressed={isActiveCanvasPlan}
+                              className={`${styles.specAnchorCard} ${
+                                isActiveCanvasPlan
+                                  ? styles.specAnchorCardActive
+                                  : ""
+                              }`}
+                              onClick={() => {
+                                setSelectedPlanEntryId(entry.id);
+                                setMobilePane("plan");
+                              }}
+                            >
+                              <span className={styles.specAnchorKicker}>
+                                SPEC // REV{" "}
+                                {String(planRevNumber).padStart(2, "0")}
+                              </span>
+                              <strong className={styles.specAnchorTitle}>
+                                {entry.plan.title}
+                              </strong>
+                              <span className={styles.specAnchorMeta}>
+                                <span>
+                                  {entry.plan.architecture.length}{" "}
+                                  {entry.plan.architecture.length === 1
+                                    ? "ADR"
+                                    : "ADRs"}{" "}
+                                  · {entry.plan.tasks.length}{" "}
+                                  {entry.plan.tasks.length === 1
+                                    ? "slice"
+                                    : "slices"}
+                                </span>
+                                <span className={styles.specAnchorStatus}>
+                                  {isActiveCanvasPlan
+                                    ? "Active in workspace ↗"
+                                    : "Inspect revision →"}
+                                </span>
+                              </span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
-                  }
+                  })}
 
-                  const hasLaterEntry = idx < entries.length - 1;
+                  {busy && streamState?.architectReply ? (
+                    <StreamingSynthesisRow
+                      architectReply={streamState.architectReply}
+                      statusMessage={streamState.statusMessage}
+                      statusModel={streamState.statusModel}
+                      progressSection={streamState.progressSection}
+                      progressChars={streamState.progressChars}
+                    />
+                  ) : busy ? (
+                    <ThinkingRow
+                      providerLabel={providerLabel}
+                      coldLoading={coldLoading}
+                      statusMessage={streamState?.statusMessage ?? null}
+                      statusModel={streamState?.statusModel ?? null}
+                    />
+                  ) : null}
 
-                  return (
-                    <div className={styles.assistantRow} key={entry.id}>
+                  {!busy && turnError && (
+                    <div className={styles.assistantRow}>
                       <AssistantAvatar />
                       <div className={styles.assistantContent}>
-                        <p className={styles.assistantProse}>{entry.reply}</p>
-
-                        {entry.mode === "clarify" && (
-                          <ClarificationWidget
-                            questions={entry.questions}
-                            answered={hasLaterEntry || busy}
-                            routingPrefs={routingPrefs}
-                            onRoutingPrefsChange={updateRoutingPrefs}
-                            onSubmitAnswers={(summary) =>
-                              submitUserMessage(summary, { forcePlan: true })
-                            }
-                            onSkipDefaults={() =>
-                              submitUserMessage(
-                                "Use clean, pragmatic defaults for v1 and generate the implementation plan.",
-                                { forcePlan: true },
-                              )
-                            }
-                          />
-                        )}
-
-                        {entry.mode === "plan" && (
-                          <PlanArtifactView
-                            plan={entry.plan}
-                            candidates={entry.candidates}
-                            catalogDate={entry.catalogDate}
-                            strict={entry.strict}
-                            quotaMode={routingPrefs.quotaMode ?? "plenty"}
-                            routingPrefs={routingPrefs}
-                            customArchitectureMermaid={
-                              entry.customArchitectureMermaid
-                            }
-                            editedArchitectureIndices={
-                              entry.editedArchitectureIndices ?? []
-                            }
-                            driftReport={driftReport}
-                            onRefreshDrift={
-                              bridgeConfig
-                                ? () => void handleRefreshDrift()
-                                : undefined
-                            }
-                            bridgeConnected={Boolean(bridgeConfig)}
-                            bridgeRepoName={bridgeRepoName}
-                            onApplyOverBridge={
-                              bridgeConfig ? handleApplyOverBridge : undefined
-                            }
-                            sliceVerifications={sliceVerifications}
-                            onVerifySlice={
-                              bridgeConfig
-                                ? (sliceId) => void handleVerifySlice(sliceId)
-                                : undefined
-                            }
-                            onSelectQuestion={(question) => {
-                              setPrompt(`Regarding "${question}": `);
-                              setFocusTrigger((count) => count + 1);
-                            }}
-                            onUpdateTaskModel={(taskIndex, nextModel) =>
-                              handleUpdateTaskModel(
-                                entry.id,
-                                taskIndex,
-                                nextModel,
-                              )
-                            }
-                            onUpdateTaskContract={(taskIndex, nextContract) =>
-                              handleUpdateTaskContract(
-                                entry.id,
-                                taskIndex,
-                                nextContract,
-                              )
-                            }
-                            onSwapArchitectureDecision={(decisionIndex) =>
-                              handleSwapArchitectureDecision(
-                                entry.id,
-                                decisionIndex,
-                              )
-                            }
-                            onUpdateFlows={(nextFlows, customMermaid) =>
-                              handleUpdateFlows(
-                                entry.id,
-                                nextFlows,
-                                customMermaid,
-                              )
-                            }
-                            onSimulateRoutingPrefs={updateRoutingPrefs}
-                            onToggleStrict={handleToggleStrict}
-                          />
-                        )}
+                        <ErrorCard
+                          error={turnError.message}
+                          needsKey={turnError.needsKey}
+                          provider={provider}
+                          providerLabel={providerLabel}
+                          apiKey={activeKey}
+                          onApiKeyChange={(next) =>
+                            setApiKeys((current) => ({
+                              ...current,
+                              [provider]: next,
+                            }))
+                          }
+                          onRetry={handleRetry}
+                        />
                       </div>
                     </div>
-                  );
-                })}
+                  )}
 
-                {busy && streamState?.architectReply ? (
-                  <StreamingSynthesisRow
-                    architectReply={streamState.architectReply}
-                    statusMessage={streamState.statusMessage}
-                    statusModel={streamState.statusModel}
-                    progressSection={streamState.progressSection}
-                    progressChars={streamState.progressChars}
-                  />
-                ) : busy ? (
-                  <ThinkingRow
-                    providerLabel={providerLabel}
-                    coldLoading={coldLoading}
-                    statusMessage={streamState?.statusMessage ?? null}
-                    statusModel={streamState?.statusModel ?? null}
-                  />
-                ) : null}
-
-                {!busy && turnError && (
-                  <div className={styles.assistantRow}>
-                    <AssistantAvatar />
-                    <div className={styles.assistantContent}>
-                      <ErrorCard
-                        error={turnError.message}
-                        needsKey={turnError.needsKey}
-                        provider={provider}
-                        providerLabel={providerLabel}
-                        apiKey={activeKey}
-                        onApiKeyChange={(next) =>
-                          setApiKeys((current) => ({
-                            ...current,
-                            [provider]: next,
-                          }))
-                        }
-                        onRetry={handleRetry}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div ref={threadBottomRef} className={styles.scrollAnchor} />
+                  <div ref={threadBottomRef} className={styles.scrollAnchor} />
+                </div>
               </div>
-            </div>
-          </>
-        )}
-      </section>
+            </>
+          )}
+        </section>
 
-      <div className={styles.composerDock}>
-        {(bridgeConfig || repoContext || repoOutcomes) && (
-          <div className={styles.repoChipBar}>
-            {bridgeConfig && (
-              <div className={styles.repoChip} role="status">
-                <span>
-                  Bridge: {bridgeRepoName ?? bridgeConfig.baseUrl} · Live
-                </span>
-                <button
-                  type="button"
-                  className={styles.repoChipClear}
-                  aria-label="Disconnect local bridge"
-                  onClick={handleDisconnectBridge}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-            {repoContext && (
-              <div className={styles.repoChip} role="status">
-                <svg
-                  aria-hidden="true"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 18 18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M2.75 5.25A1.75 1.75 0 0 1 4.5 3.5h3l1.6 1.75h4.4a1.75 1.75 0 0 1 1.75 1.75v6A1.75 1.75 0 0 1 13.5 14.75h-9A1.75 1.75 0 0 1 2.75 13V5.25Z" />
-                </svg>
-                <span>
-                  Repo: {repoContext.repoName} · {repoContext.totalTrackedFiles}{" "}
-                  files
-                </span>
-                <button
-                  type="button"
-                  className={styles.repoChipClear}
-                  aria-label="Clear repository context"
-                  onClick={clearRepoContext}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-            {repoOutcomes && (
-              <div className={styles.repoChip} role="status">
-                <span>
-                  Outcomes: {repoOutcomes.repoName} ·{" "}
-                  {repoOutcomes.totalRecordedRuns} runs
-                </span>
-                <button
-                  type="button"
-                  className={styles.repoChipClear}
-                  aria-label="Clear repository outcomes"
-                  onClick={() => {
-                    setRepoOutcomes(null);
-                    recalibrateActivePlans({ nextOutcomes: null });
-                  }}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        <PromptInput
-          value={prompt}
-          onChange={setPrompt}
-          onSubmit={handleComposerSubmit}
-          models={models}
-          efforts={betaEfforts}
-          model={selection}
-          onModelChange={setSelection}
-          placeholder={
-            active
-              ? "Reply, refine decisions, or ask anything…"
-              : "Ask anything or describe what you want to build…"
-          }
-          submitLabel={active ? "Send message" : "Send"}
-          minLength={1}
-          maxLength={betaIdeaMax}
-          settled={active}
-          busy={busy}
-          onCancel={() => abortRef.current?.abort()}
-          toolbarExtra={toolbarControls}
-          focusTrigger={focusTrigger}
-        />
-
-        <div className={styles.examplesWrap} aria-hidden={active}>
-          <div className={styles.examplesInner}>
-            <ul className={styles.examples} aria-label="Example prompts">
-              {examples.map((example) => (
-                <li key={example.label}>
+        <div className={styles.composerDock}>
+          {(bridgeConfig || repoContext || repoOutcomes) && (
+            <div className={styles.repoChipBar}>
+              {bridgeConfig && (
+                <div className={styles.repoChip} role="status">
+                  <span>
+                    Bridge: {bridgeRepoName ?? bridgeConfig.baseUrl} · Live
+                  </span>
                   <button
                     type="button"
-                    tabIndex={active ? -1 : undefined}
-                    disabled={active}
+                    className={styles.repoChipClear}
+                    aria-label="Disconnect local bridge"
+                    onClick={handleDisconnectBridge}
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+              {repoContext && (
+                <div className={styles.repoChip} role="status">
+                  <svg
+                    aria-hidden="true"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 18 18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M2.75 5.25A1.75 1.75 0 0 1 4.5 3.5h3l1.6 1.75h4.4a1.75 1.75 0 0 1 1.75 1.75v6A1.75 1.75 0 0 1 13.5 14.75h-9A1.75 1.75 0 0 1 2.75 13V5.25Z" />
+                  </svg>
+                  <span>
+                    Repo: {repoContext.repoName} ·{" "}
+                    {repoContext.totalTrackedFiles} files
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.repoChipClear}
+                    aria-label="Clear repository context"
+                    onClick={clearRepoContext}
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+              {repoOutcomes && (
+                <div className={styles.repoChip} role="status">
+                  <span>
+                    Outcomes: {repoOutcomes.repoName} ·{" "}
+                    {repoOutcomes.totalRecordedRuns} runs
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.repoChipClear}
+                    aria-label="Clear repository outcomes"
                     onClick={() => {
-                      setPrompt(example.idea);
-                      setFocusTrigger((count) => count + 1);
+                      setRepoOutcomes(null);
+                      recalibrateActivePlans({ nextOutcomes: null });
                     }}
                   >
-                    {example.label} <span aria-hidden="true">↗</span>
+                    ×
                   </button>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          <PromptInput
+            value={prompt}
+            onChange={setPrompt}
+            onSubmit={handleComposerSubmit}
+            models={models}
+            efforts={betaEfforts}
+            model={selection}
+            onModelChange={setSelection}
+            placeholder={
+              active
+                ? "Reply, refine decisions, or ask anything…"
+                : "Ask anything or describe what you want to build…"
+            }
+            submitLabel={active ? "Send message" : "Send"}
+            minLength={1}
+            maxLength={betaIdeaMax}
+            settled={active}
+            busy={busy}
+            onCancel={() => abortRef.current?.abort()}
+            toolbarExtra={toolbarControls}
+            focusTrigger={focusTrigger}
+          />
+
+          <div className={styles.examplesWrap} aria-hidden={active}>
+            <div className={styles.examplesInner}>
+              <ul className={styles.examples} aria-label="Example prompts">
+                {examples.map((example) => (
+                  <li key={example.label}>
+                    <button
+                      type="button"
+                      tabIndex={active ? -1 : undefined}
+                      disabled={active}
+                      onClick={() => {
+                        setPrompt(example.idea);
+                        setFocusTrigger((count) => count + 1);
+                      }}
+                    >
+                      {example.label} <span aria-hidden="true">↗</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
+
+        <div className={styles.bottomSpacer} aria-hidden="true" />
       </div>
 
-      <div className={styles.bottomSpacer} aria-hidden="true" />
+      {activePlanEntry && (
+        <section
+          className={styles.planWorkspace}
+          aria-label="Architecture and task specification workspace"
+        >
+          <header className={styles.workspaceBar}>
+            <div className={styles.workspaceBarLeft}>
+              <span className={styles.workspaceStamp}>
+                ANVILMARK // SPEC{" "}
+                {String(activePlanRevision || 1).padStart(2, "0")}
+              </span>
+              {planEntries.length > 1 && (
+                <div
+                  className={styles.workspaceRevisions}
+                  role="group"
+                  aria-label="Plan revisions"
+                >
+                  {planEntries.map((pEntry, pIdx) => {
+                    const isSelected = pEntry.id === activePlanEntry.id;
+                    return (
+                      <button
+                        key={pEntry.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        className={`${styles.workspaceRevBtn} ${
+                          isSelected ? styles.workspaceRevBtnActive : ""
+                        }`}
+                        onClick={() => setSelectedPlanEntryId(pEntry.id)}
+                      >
+                        v{pIdx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <nav
+                className={styles.workspaceJumpNav}
+                aria-label="Specification sections"
+              >
+                <a href="#spec-overview">01 Scope</a>
+                <a href="#spec-architecture">02 Architecture</a>
+                <a href="#spec-slices">03 Slices</a>
+                <a href="#spec-handoff">04 Handoff</a>
+              </nav>
+            </div>
+
+            <div className={styles.workspaceBarRight}>
+              <button
+                type="button"
+                aria-pressed={planExpanded}
+                aria-label={
+                  planExpanded
+                    ? "Restore split chat rail"
+                    : "Expand specification to full screen"
+                }
+                className={styles.workspaceExpandBtn}
+                onClick={() => setPlanExpanded((expanded) => !expanded)}
+              >
+                {planExpanded ? (
+                  <>
+                    <svg
+                      aria-hidden="true"
+                      width="13"
+                      height="13"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    >
+                      <rect x="1.5" y="2.5" width="13" height="11" rx="1" />
+                      <line x1="6" y1="2.5" x2="6" y2="13.5" />
+                    </svg>
+                    <span>Show chat rail</span>
+                  </>
+                ) : (
+                  <>
+                    <svg
+                      aria-hidden="true"
+                      width="13"
+                      height="13"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    >
+                      <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" />
+                    </svg>
+                    <span>Full screen</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </header>
+
+          <div className={styles.planWorkspaceScroll}>
+            <PlanArtifactView
+              plan={activePlanEntry.plan}
+              candidates={activePlanEntry.candidates}
+              catalogDate={activePlanEntry.catalogDate}
+              strict={activePlanEntry.strict}
+              quotaMode={routingPrefs.quotaMode ?? "plenty"}
+              routingPrefs={routingPrefs}
+              customArchitectureMermaid={
+                activePlanEntry.customArchitectureMermaid
+              }
+              editedArchitectureIndices={
+                activePlanEntry.editedArchitectureIndices ?? []
+              }
+              driftReport={driftReport}
+              onRefreshDrift={
+                bridgeConfig ? () => void handleRefreshDrift() : undefined
+              }
+              bridgeConnected={Boolean(bridgeConfig)}
+              bridgeRepoName={bridgeRepoName}
+              onApplyOverBridge={
+                bridgeConfig ? handleApplyOverBridge : undefined
+              }
+              sliceVerifications={sliceVerifications}
+              onVerifySlice={
+                bridgeConfig
+                  ? (sliceId) => void handleVerifySlice(sliceId)
+                  : undefined
+              }
+              onSelectQuestion={(question) => {
+                setPlanExpanded(false);
+                setMobilePane("chat");
+                setPrompt(`Regarding "${question}": `);
+                setFocusTrigger((count) => count + 1);
+              }}
+              onUpdateTaskModel={(taskIndex, nextModel) =>
+                handleUpdateTaskModel(activePlanEntry.id, taskIndex, nextModel)
+              }
+              onUpdateTaskContract={(taskIndex, nextContract) =>
+                handleUpdateTaskContract(
+                  activePlanEntry.id,
+                  taskIndex,
+                  nextContract,
+                )
+              }
+              onSwapArchitectureDecision={(decisionIndex) =>
+                handleSwapArchitectureDecision(
+                  activePlanEntry.id,
+                  decisionIndex,
+                )
+              }
+              onUpdateFlows={(nextFlows, customMermaid) =>
+                handleUpdateFlows(
+                  activePlanEntry.id,
+                  nextFlows,
+                  customMermaid,
+                )
+              }
+              onSimulateRoutingPrefs={updateRoutingPrefs}
+              onToggleStrict={handleToggleStrict}
+            />
+          </div>
+        </section>
+      )}
 
       <HistoryDrawer
         open={historyOpen}

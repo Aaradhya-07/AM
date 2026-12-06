@@ -659,74 +659,114 @@ export function PlanArtifactView({
 
   return (
     <div className={styles.planArtifact}>
-      <div className={styles.blueprintCard}>
-        <header className={styles.blueprintHeader}>
-          <div>
-            <span className={styles.sectionEyebrow}>
-              Architecture &amp; task plan
-            </span>
+      <article className={styles.specDocument}>
+        {/* ------------------------------------------------------------------
+            Title Block & Telemetry Readout Matrix
+            ------------------------------------------------------------------ */}
+        <header id="spec-overview" className={styles.specTitleBlock}>
+          <div className={styles.specTitleMain}>
+            <div className={styles.specDocMeta}>
+              <span className={styles.sectionEyebrow}>
+                Architecture &amp; task plan
+              </span>
+              <span className={styles.specCatalogStamp}>
+                Catalog snapshot {catalogDate}
+              </span>
+            </div>
             <h2>{plan.title}</h2>
+            <p className={styles.planGoal}>{plan.goal}</p>
+            <p className={styles.planAudience}>
+              <strong>Target users</strong> {plan.users}
+            </p>
           </div>
-          <div className={styles.summaryStats}>
-            <span>
-              {plan.tasks.length} {plan.tasks.length === 1 ? "slice" : "slices"}{" "}
-              · {waveSummary.waves.length}{" "}
-              {waveSummary.waves.length === 1 ? "wave" : "waves"}
-            </span>
-            {waveSummary.maxParallelism > 1 && (
-              <span>{waveSummary.maxParallelism}x parallel ready</span>
-            )}
-            <span>
-              {plan.architecture.length}{" "}
-              {plan.architecture.length === 1 ? "decision" : "decisions"}
-            </span>
-            <span>
-              ~{Math.round(totalTokens * runMultiplier).toLocaleString()} tokens
-            </span>
+
+          <div
+            className={styles.telemetryMatrix}
+            aria-label="Specification telemetry summary"
+          >
+            <div className={styles.telemetryCell}>
+              <span className={styles.telemetryLabel}>Execution topology</span>
+              <strong className={styles.telemetryValue}>
+                {plan.tasks.length}{" "}
+                {plan.tasks.length === 1 ? "slice" : "slices"} ·{" "}
+                {waveSummary.waves.length}{" "}
+                {waveSummary.waves.length === 1 ? "wave" : "waves"}
+              </strong>
+              <span className={styles.telemetrySub}>
+                {waveSummary.maxParallelism > 1
+                  ? `${waveSummary.maxParallelism}x parallel ready`
+                  : "Sequential execution"}
+              </span>
+            </div>
+
+            <div className={styles.telemetryCell}>
+              <span className={styles.telemetryLabel}>Architecture</span>
+              <strong className={styles.telemetryValue}>
+                {plan.architecture.length}{" "}
+                {plan.architecture.length === 1 ? "decision" : "decisions"}
+              </strong>
+              <span className={styles.telemetrySub}>
+                {plan.flows.length}{" "}
+                {plan.flows.length === 1
+                  ? "declared boundary flow"
+                  : "declared boundary flows"}
+              </span>
+            </div>
+
+            <div className={styles.telemetryCell}>
+              <span className={styles.telemetryLabel}>Token budget</span>
+              <strong className={styles.telemetryValue}>
+                ~{Math.round(totalTokens * runMultiplier).toLocaleString()}{" "}
+                tokens
+              </strong>
+              <span className={styles.telemetrySub}>
+                {runMultiplier > 1
+                  ? `${runMultiplier}x scenario multiplier`
+                  : "Single-pass baseline"}
+              </span>
+            </div>
+
+            <div className={styles.telemetryCell}>
+              <span className={styles.telemetryLabel}>
+                Routed API-equivalent est.
+              </span>
+              {savings && savings.frontierBaselineUsd > 0 ? (
+                <>
+                  <strong
+                    className={`${styles.telemetryValue} ${styles.telemetryValueAccent}`}
+                  >
+                    ${(savings.routedUsd * runMultiplier).toFixed(4)}
+                  </strong>
+                  <span className={styles.telemetrySub}>
+                    {savings.savedPercent > 0
+                      ? `~${savings.savedPercent}% lower than running every slice on ${savings.frontierModelLabel} ($${(savings.frontierBaselineUsd * runMultiplier).toFixed(4)})`
+                      : `Matched against ${savings.frontierModelLabel}`}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <strong className={styles.telemetryValue}>$0.0000</strong>
+                  <span className={styles.telemetrySub}>
+                    Local OSS / subscription pool
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </header>
 
-        <p className={styles.planGoal}>{plan.goal}</p>
-        <p className={styles.planAudience}>
-          <strong>Target users</strong> {plan.users}
-        </p>
-
-        {savings && savings.frontierBaselineUsd > 0 && (
-          <div className={styles.savingsBanner}>
-            <div>
-              <strong>
-                Routed API-equivalent est.: $
-                {(savings.routedUsd * runMultiplier).toFixed(4)}
-              </strong>
-              <span>
-                {savings.savedPercent > 0
-                  ? ` · ~${savings.savedPercent}% lower than running every slice on ${savings.frontierModelLabel} ($${(savings.frontierBaselineUsd * runMultiplier).toFixed(4)})`
-                  : ` · Matched against ${savings.frontierModelLabel}`}
-                {runMultiplier > 1 ? ` · ${runMultiplier}x scenario` : ""}
-              </span>
-            </div>
-            <small>Catalog snapshot {catalogDate}</small>
-          </div>
-        )}
-
+        {/* ------------------------------------------------------------------
+            Compact Hardware-Style What-If Routing & Quota Instrument Bar
+            ------------------------------------------------------------------ */}
         <div
           className={styles.whatIfBar}
           role="region"
           aria-label="What-If routing and quota simulator"
         >
-          <div className={styles.whatIfTop}>
-            <div>
-              <span className={styles.whatIfEyebrow}>
-                Live What-If Simulator · Zero LLM Regeneration
-              </span>
-              <p>
-                Switch subscriptions, quota limits, retry scenarios, or strict
-                security to re-route slices, costs, diagrams, and IDE rules
-                instantly.
-              </p>
-            </div>
+          <div className={styles.whatIfGroup}>
+            <span className={styles.whatIfGroupLabel}>What-If Scale</span>
             <div
-              className={styles.whatIfScaleGroup}
+              className={styles.whatIfSegmented}
               role="group"
               aria-label="Execution run multiplier"
             >
@@ -749,175 +789,213 @@ export function PlanArtifactView({
                   {item.label}
                 </button>
               ))}
-              {onToggleStrict && (
-                <button
-                  type="button"
-                  aria-pressed={strict}
-                  className={`${styles.whatIfChip} ${
-                    strict ? styles.whatIfChipActive : ""
-                  }`}
-                  onClick={() => onToggleStrict(!strict)}
-                >
-                  {strict ? "Strict gate: ON ✓" : "Strict gate: OFF"}
-                </button>
-              )}
             </div>
           </div>
 
+          {onToggleStrict && (
+            <div className={styles.whatIfGroup}>
+              <span className={styles.whatIfGroupLabel}>Review Gate</span>
+              <button
+                type="button"
+                aria-pressed={strict}
+                className={`${styles.whatIfChip} ${
+                  strict ? styles.whatIfChipActive : ""
+                }`}
+                onClick={() => onToggleStrict(!strict)}
+              >
+                {strict ? "Strict gate: ON ✓" : "Strict gate: OFF"}
+              </button>
+            </div>
+          )}
+
           {onSimulateRoutingPrefs && routingPrefs && (
-            <div className={styles.whatIfControlsRow}>
+            <>
               <div
-                className={styles.whatIfPillRow}
+                className={styles.whatIfGroup}
                 role="group"
                 aria-label="Simulate coding subscriptions"
               >
-                <span className={styles.whatIfGroupLabel}>Pool:</span>
-                <button
-                  type="button"
-                  aria-pressed={routingPrefs.mode === "open"}
-                  className={`${styles.whatIfChip} ${
-                    routingPrefs.mode === "open" ? styles.whatIfChipActive : ""
-                  }`}
-                  onClick={() =>
-                    onSimulateRoutingPrefs({
-                      mode: "open",
-                      subscriptions: [],
-                      quotaMode: routingPrefs.quotaMode ?? quotaMode ?? "plenty",
-                    })
-                  }
-                >
-                  Open best-fit
-                </button>
-                {subscriptionCatalog.map((sub) => {
-                  const active =
-                    routingPrefs.mode === "subscriptions" &&
-                    routingPrefs.subscriptions.includes(sub.id);
-                  return (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      aria-pressed={active}
-                      className={`${styles.whatIfChip} ${
-                        active ? styles.whatIfChipActive : ""
-                      }`}
-                      onClick={() => toggleSimulatorSubscription(sub.id)}
-                    >
-                      {sub.shortLabel}
-                    </button>
-                  );
-                })}
+                <span className={styles.whatIfGroupLabel}>Pool</span>
+                <div className={styles.whatIfPillRow}>
+                  <button
+                    type="button"
+                    aria-pressed={routingPrefs.mode === "open"}
+                    className={`${styles.whatIfChip} ${
+                      routingPrefs.mode === "open"
+                        ? styles.whatIfChipActive
+                        : ""
+                    }`}
+                    onClick={() =>
+                      onSimulateRoutingPrefs({
+                        mode: "open",
+                        subscriptions: [],
+                        quotaMode:
+                          routingPrefs.quotaMode ?? quotaMode ?? "plenty",
+                      })
+                    }
+                  >
+                    Open best-fit
+                  </button>
+                  {subscriptionCatalog.map((sub) => {
+                    const active =
+                      routingPrefs.mode === "subscriptions" &&
+                      routingPrefs.subscriptions.includes(sub.id);
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        aria-pressed={active}
+                        className={`${styles.whatIfChip} ${
+                          active ? styles.whatIfChipActive : ""
+                        }`}
+                        onClick={() => toggleSimulatorSubscription(sub.id)}
+                      >
+                        {sub.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div
-                className={styles.whatIfPillRow}
+                className={styles.whatIfGroup}
                 role="group"
                 aria-label="Simulate frontier quota mode"
               >
-                <span className={styles.whatIfGroupLabel}>Quota:</span>
-                {quotaModeCatalog.map((q) => {
-                  const currentQuota =
-                    routingPrefs.quotaMode ?? quotaMode ?? "plenty";
-                  const active = currentQuota === q.id;
-                  return (
-                    <button
-                      key={q.id}
-                      type="button"
-                      aria-pressed={active}
-                      className={`${styles.whatIfChip} ${
-                        active ? styles.whatIfChipActive : ""
-                      }`}
-                      onClick={() =>
-                        onSimulateRoutingPrefs({
-                          ...routingPrefs,
-                          quotaMode: q.id,
-                        })
-                      }
-                    >
-                      {q.shortLabel}
-                    </button>
-                  );
-                })}
+                <span className={styles.whatIfGroupLabel}>Quota</span>
+                <div className={styles.whatIfSegmented}>
+                  {quotaModeCatalog.map((q) => {
+                    const currentQuota =
+                      routingPrefs.quotaMode ?? quotaMode ?? "plenty";
+                    const active = currentQuota === q.id;
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        aria-pressed={active}
+                        className={`${styles.whatIfChip} ${
+                          active ? styles.whatIfChipActive : ""
+                        }`}
+                        onClick={() =>
+                          onSimulateRoutingPrefs({
+                            ...routingPrefs,
+                            quotaMode: q.id,
+                          })
+                        }
+                      >
+                        {q.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            </>
           )}
         </div>
 
-        <div className={styles.planGrid}>
-          <PlanList title="In scope" values={plan.scope} />
-          <PlanList title="Explicit non-goals" values={plan.nonGoals} />
-          <PlanList title="Assumptions" values={plan.assumptions} />
-          {plan.questions.length > 0 && (
-            <div className={styles.planSubcard}>
-              <h4>Open refinements</h4>
-              <ul className={styles.questionList}>
-                {plan.questions.map((question, index) => (
-                  <li key={index}>
-                    <button
-                      type="button"
-                      className={styles.questionChip}
-                      onClick={() => onSelectQuestion(question)}
-                    >
-                      <span>{question}</span>
-                      <span className={styles.questionReply} aria-hidden="true">
-                        Answer ↵
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        {/* ------------------------------------------------------------------
+            01 // Scope, Non-Goals, Assumptions & Open Refinements Ledger
+            ------------------------------------------------------------------ */}
+        <section className={styles.specSection}>
+          <div className={styles.specSectionBar}>
+            <span className={styles.specSectionIndex}>01</span>
+            <span className={styles.sectionEyebrow}>Boundaries &amp; Scope</span>
+            <h3>Scope, constraints &amp; open refinements</h3>
+          </div>
 
-        <hr className={styles.divider} />
+          <div className={styles.scopeLedgerGrid}>
+            <PlanList title="In scope" values={plan.scope} />
+            <PlanList title="Explicit non-goals" values={plan.nonGoals} />
+            <PlanList title="Assumptions" values={plan.assumptions} />
+            {plan.questions.length > 0 && (
+              <div className={styles.planSubcard}>
+                <h4>Open refinements</h4>
+                <ul className={styles.questionList}>
+                  {plan.questions.map((question, index) => (
+                    <li key={index}>
+                      <button
+                        type="button"
+                        className={styles.questionChip}
+                        onClick={() => onSelectQuestion(question)}
+                      >
+                        <span>{question}</span>
+                        <span
+                          className={styles.questionReply}
+                          aria-hidden="true"
+                        >
+                          Answer ↵
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
 
-        <section className={styles.blueprintBlock}>
-          <div className={styles.sectionHeader}>
+        {/* ------------------------------------------------------------------
+            02 // Architecture Decision Records (ADRs) & Schematic Diagrams
+            ------------------------------------------------------------------ */}
+        <section id="spec-architecture" className={styles.specSection}>
+          <div className={styles.specSectionBar}>
+            <span className={styles.specSectionIndex}>02</span>
             <span className={styles.sectionEyebrow}>Architecture</span>
             <h3>Key decisions &amp; rejected alternatives</h3>
           </div>
-          <div className={styles.planGrid}>
-            {plan.architecture.map((choice, index) => {
-              const isEdited = editedSet.has(index);
-              return (
-                <div className={styles.planSubcard} key={index}>
-                  <div className={styles.decisionHeader}>
-                    <div className={styles.decisionTitleRow}>
-                      <h4>{choice.title}</h4>
-                      {isEdited && (
-                        <span className={styles.editedBadge}>Edited</span>
+
+          {plan.architecture.length > 0 && (
+            <div className={styles.adrLedger}>
+              {plan.architecture.map((choice, index) => {
+                const isEdited = editedSet.has(index);
+                return (
+                  <div className={styles.adrRecord} key={index}>
+                    <div className={styles.adrHeader}>
+                      <div className={styles.decisionTitleRow}>
+                        <span className={styles.adrCode}>
+                          ADR-{String(index + 1).padStart(2, "0")}
+                        </span>
+                        <h4>{choice.title}</h4>
+                        {isEdited && (
+                          <span className={styles.editedBadge}>Edited</span>
+                        )}
+                      </div>
+                      {onSwapArchitectureDecision && (
+                        <button
+                          type="button"
+                          className={styles.swapDecisionBtn}
+                          aria-label={`Swap ${choice.title} with alternative`}
+                          onClick={() => onSwapArchitectureDecision(index)}
+                        >
+                          Swap with alternative ⇄
+                        </button>
                       )}
                     </div>
-                    {onSwapArchitectureDecision && (
-                      <button
-                        type="button"
-                        className={styles.swapDecisionBtn}
-                        aria-label={`Swap ${choice.title} with alternative`}
-                        onClick={() => onSwapArchitectureDecision(index)}
-                      >
-                        Swap with alternative ⇄
-                      </button>
-                    )}
+
+                    <div className={styles.adrDecisionStrip}>
+                      <span className={styles.adrSelectedTag}>Selected</span>
+                      <p className={styles.decisionBody}>{choice.decision}</p>
+                    </div>
+
+                    <dl className={styles.adrMetaGrid}>
+                      <div className={styles.adrMetaCell}>
+                        <dt>Why</dt>
+                        <dd>{choice.why}</dd>
+                      </div>
+                      <div className={styles.adrMetaCell}>
+                        <dt>Rejected alternative</dt>
+                        <dd>{choice.alternative}</dd>
+                      </div>
+                      <div className={styles.adrMetaCell}>
+                        <dt>Tradeoff</dt>
+                        <dd>{choice.tradeoff}</dd>
+                      </div>
+                    </dl>
                   </div>
-                  <p className={styles.decisionBody}>{choice.decision}</p>
-                  <dl className={styles.decisionMeta}>
-                    <div>
-                      <dt>Why</dt>
-                      <dd>{choice.why}</dd>
-                    </div>
-                    <div>
-                      <dt>Rejected alternative</dt>
-                      <dd>{choice.alternative}</dd>
-                    </div>
-                    <div>
-                      <dt>Tradeoff</dt>
-                      <dd>{choice.tradeoff}</dd>
-                    </div>
-                  </dl>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
 
           <FlowGraph
             flows={plan.flows}
@@ -930,19 +1008,20 @@ export function PlanArtifactView({
           />
         </section>
 
-        <hr className={styles.divider} />
-
-        <section className={styles.blueprintBlock}>
-          <div className={styles.sectionHeader}>
+        {/* ------------------------------------------------------------------
+            03 // Execution Slices & Calibrated Model Routing Work Orders
+            ------------------------------------------------------------------ */}
+        <section id="spec-slices" className={styles.specSection}>
+          <div className={styles.specSectionBar}>
+            <span className={styles.specSectionIndex}>03</span>
             <span className={styles.sectionEyebrow}>
               Execution &amp; model routing
             </span>
             <h3>Ordered task slices</h3>
-            <p className={styles.sectionNote}>
-              Each slice gives you two quality-calibrated model options—click
-              either option pill (or choose from Other…) to recalculate
-              reasoning, cost, DAG diagrams, and Handoff Studio exports live.
-            </p>
+            <span className={styles.specSectionHint}>
+              Switch any slice model inline to recalculate rationale, costs,
+              DAG waves, and IDE handoff artifacts live.
+            </span>
           </div>
 
           <ol className={styles.taskList}>
@@ -979,16 +1058,31 @@ export function PlanArtifactView({
               const isCustomThirdModel =
                 twoOptions.length > 0 &&
                 !twoOptions.some((opt) => opt.candidate.model === task.model);
+
               return (
                 <li key={task.id} className={styles.taskCard}>
                   <div className={styles.taskHeader}>
-                    <span className={styles.taskIndex}>
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div className={styles.taskTitleGroup}>
-                      <h4>{task.title}</h4>
-                      <p>{task.outcome}</p>
+                    <div className={styles.taskHeaderLeft}>
+                      <span className={styles.taskIndex}>
+                        SLICE {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <div className={styles.taskTitleGroup}>
+                        <h4>{task.title}</h4>
+                        {task.dependsOn.length > 0 && (
+                          <p className={styles.taskDeps}>
+                            <strong>Depends on</strong>{" "}
+                            {task.dependsOn
+                              .map(
+                                (id) =>
+                                  plan.tasks.find((entry) => entry.id === id)
+                                    ?.title ?? id,
+                              )
+                              .join(", ")}
+                          </p>
+                        )}
+                      </div>
                     </div>
+
                     <div className={styles.taskBadges}>
                       {sliceVerifications?.[task.id] &&
                         sliceVerifications[task.id]!.status !== "idle" && (
@@ -1076,332 +1170,346 @@ export function PlanArtifactView({
                     </div>
                   </div>
 
-                  {twoOptions.length >= 2 && onUpdateTaskModel && (
-                    <div
-                      className={styles.modelPairGrid}
-                      role="group"
-                      aria-label={`Recommended model options for ${task.title}`}
-                    >
-                      {twoOptions.map((opt, optIdx) => {
-                        const isSelected = opt.candidate.model === task.model;
-                        const baseOptUsd = estimateTaskUsd(task, opt.candidate);
-                        const optUsd =
-                          baseOptUsd !== null
-                            ? baseOptUsd * runMultiplier
-                            : null;
-                        const costTag =
-                          opt.candidate.billing === "local"
-                            ? "$0 local"
-                            : optUsd !== null
-                              ? `~$${optUsd.toFixed(4)}`
-                              : opt.candidate.billing;
-                        return (
-                          <button
-                            key={opt.candidate.model}
-                            type="button"
-                            aria-pressed={isSelected}
-                            className={`${styles.modelOptionCard} ${
-                              isSelected ? styles.modelOptionCardActive : ""
-                            }`}
-                            onClick={() =>
-                              onUpdateTaskModel(index, opt.candidate.model)
-                            }
-                          >
-                            <div className={styles.modelOptionTop}>
-                              <span className={styles.modelOptionIdentity}>
-                                <span
-                                  className={styles.modelOptionRadio}
-                                  aria-hidden="true"
-                                >
-                                  {isSelected ? "●" : "○"}
-                                </span>
-                                <strong>{opt.candidate.label}</strong>
-                                <span
-                                  className={`${styles.modelOptionRole} ${
-                                    optIdx === 0
-                                      ? styles.modelOptionRolePrimary
-                                      : styles.modelOptionRoleSecondary
-                                  }`}
-                                >
-                                  {opt.roleLabel}
-                                </span>
-                              </span>
-                              <span className={styles.modelOptionMeta}>
-                                <span
-                                  className={`${styles.tierPill} ${
-                                    opt.candidate.tier === "frontier"
-                                      ? styles.tierFrontier
-                                      : opt.candidate.tier === "balanced"
-                                        ? styles.tierBalanced
-                                        : styles.tierFast
-                                  }`}
-                                >
-                                  {opt.candidate.tier}
-                                </span>
-                                <span className={styles.modelOptionCost}>
-                                  {costTag}
-                                </span>
-                              </span>
-                            </div>
-                            <span className={styles.modelOptionReason}>
-                              {opt.reason}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                  <div className={styles.taskWorkOrderBody}>
+                    {/* Left Zone: Deliverable, Acceptance, Checks & Contract */}
+                    <div className={styles.taskSpecCol}>
+                      <p className={styles.taskOutcome}>{task.outcome}</p>
 
-                  {task.dependsOn.length > 0 && (
-                    <p className={styles.taskDeps}>
-                      <strong>Depends on</strong>{" "}
-                      {task.dependsOn
-                        .map(
-                          (id) =>
-                            plan.tasks.find((entry) => entry.id === id)
-                              ?.title ?? id,
-                        )
-                        .join(", ")}
-                    </p>
-                  )}
-
-                  <div className={styles.planGrid}>
-                    <PlanList
-                      title="Done when"
-                      values={task.acceptance}
-                      compact
-                    />
-                    <PlanList
-                      title="Verification checks"
-                      values={task.checks}
-                      compact
-                    />
-                  </div>
-
-                  {task.contract && (
-                    <div className={styles.sliceContractBox}>
-                      <div className={styles.sliceContractBar}>
-                        <div className={styles.sliceContractSummary}>
-                          <span className={styles.contractTag}>Contract</span>
-                          <span>
-                            <strong>Scope:</strong>{" "}
-                            {task.contract.allowedGlobs.length > 0
-                              ? task.contract.allowedGlobs.join(", ")
-                              : "unrestricted"}
-                          </span>
-                          <span>
-                            <strong>Deps:</strong>{" "}
-                            {task.contract.allowDependencyChanges
-                              ? "allowed"
-                              : "locked"}
-                          </span>
-                          {task.contract.reviewerFamily && (
-                            <span>
-                              <strong>Adversarial review:</strong>{" "}
-                              {formatReviewerFamilyLabel(
-                                task.contract.reviewerFamily,
-                              )}
-                            </span>
-                          )}
-                        </div>
-                        <div className={styles.sliceContractActions}>
-                          {bridgeConnected && onVerifySlice && (
-                            <button
-                              type="button"
-                              className={styles.miniCopyBtn}
-                              disabled={
-                                sliceVerifications?.[task.id]?.status ===
-                                "running"
-                              }
-                              onClick={() => onVerifySlice(task.id)}
-                            >
-                              {sliceVerifications?.[task.id]?.status ===
-                              "running"
-                                ? "Verifying…"
-                                : "Verify slice"}
-                            </button>
-                          )}
-                          {onUpdateTaskContract && (
-                            <button
-                              type="button"
-                              className={styles.miniCopyBtn}
-                              aria-expanded={editingContractId === task.id}
-                              onClick={() =>
-                                openContractEditor(task.id, task.contract)
-                              }
-                            >
-                              {editingContractId === task.id
-                                ? "Cancel"
-                                : "Edit contract"}
-                            </button>
-                          )}
-                        </div>
+                      <div className={styles.taskChecksGrid}>
+                        <PlanList
+                          title="Done when"
+                          values={task.acceptance}
+                          compact
+                        />
+                        <PlanList
+                          title="Verification checks"
+                          values={task.checks}
+                          compact
+                        />
                       </div>
 
-                      {editingContractId === task.id && contractDraft && (
-                        <div className={styles.contractEditor}>
-                          <label className={styles.contractField}>
-                            <span>
-                              Allowed scope globs (comma-separated, blank =
-                              unrestricted)
-                            </span>
-                            <input
-                              type="text"
-                              aria-label={`Allowed scope globs for ${task.title}`}
-                              value={contractDraft.allowedGlobsText}
-                              onChange={(e) =>
-                                setContractDraft({
-                                  ...contractDraft,
-                                  allowedGlobsText: e.target.value,
-                                  error: null,
-                                })
-                              }
-                              placeholder="e.g. packages/web/**, test/**"
-                            />
-                          </label>
-                          <label className={styles.contractField}>
-                            <span>Forbidden globs (comma-separated)</span>
-                            <input
-                              type="text"
-                              aria-label={`Forbidden globs for ${task.title}`}
-                              value={contractDraft.forbiddenGlobsText}
-                              onChange={(e) =>
-                                setContractDraft({
-                                  ...contractDraft,
-                                  forbiddenGlobsText: e.target.value,
-                                  error: null,
-                                })
-                              }
-                            />
-                          </label>
-                          <label className={styles.contractField}>
-                            <span>
-                              Executable verification commands (one per line)
-                            </span>
-                            <textarea
-                              rows={2}
-                              aria-label={`Verification commands for ${task.title}`}
-                              value={contractDraft.verificationCommandsText}
-                              onChange={(e) =>
-                                setContractDraft({
-                                  ...contractDraft,
-                                  verificationCommandsText: e.target.value,
-                                  error: null,
-                                })
-                              }
-                            />
-                          </label>
-                          <div className={styles.contractEditorBottom}>
-                            <label className={styles.strictToggle}>
-                              <input
-                                type="checkbox"
-                                checked={contractDraft.allowDependencyChanges}
-                                onChange={(e) =>
-                                  setContractDraft({
-                                    ...contractDraft,
-                                    allowDependencyChanges: e.target.checked,
-                                  })
-                                }
-                              />
-                              <span>Allow package.json dependency edits</span>
-                            </label>
-                            <button
-                              type="button"
-                              className={styles.primaryAction}
-                              onClick={() =>
-                                saveContractDraft(index, task.contract)
-                              }
-                            >
-                              Save contract
-                            </button>
+                      {task.contract && (
+                        <div className={styles.sliceContractBox}>
+                          <div className={styles.sliceContractBar}>
+                            <div className={styles.sliceContractSummary}>
+                              <span className={styles.contractTag}>
+                                Contract
+                              </span>
+                              <span>
+                                <strong>Scope:</strong>{" "}
+                                <code>
+                                  {task.contract.allowedGlobs.length > 0
+                                    ? task.contract.allowedGlobs.join(", ")
+                                    : "unrestricted"}
+                                </code>
+                              </span>
+                              <span>
+                                <strong>Deps:</strong>{" "}
+                                {task.contract.allowDependencyChanges
+                                  ? "allowed"
+                                  : "locked"}
+                              </span>
+                              {task.contract.reviewerFamily && (
+                                <span>
+                                  <strong>Adversarial review:</strong>{" "}
+                                  {formatReviewerFamilyLabel(
+                                    task.contract.reviewerFamily,
+                                  )}
+                                </span>
+                              )}
+                            </div>
+                            <div className={styles.sliceContractActions}>
+                              {bridgeConnected && onVerifySlice && (
+                                <button
+                                  type="button"
+                                  className={styles.miniCopyBtn}
+                                  disabled={
+                                    sliceVerifications?.[task.id]?.status ===
+                                    "running"
+                                  }
+                                  onClick={() => onVerifySlice(task.id)}
+                                >
+                                  {sliceVerifications?.[task.id]?.status ===
+                                  "running"
+                                    ? "Verifying…"
+                                    : "Verify slice"}
+                                </button>
+                              )}
+                              {onUpdateTaskContract && (
+                                <button
+                                  type="button"
+                                  className={styles.miniCopyBtn}
+                                  aria-expanded={editingContractId === task.id}
+                                  onClick={() =>
+                                    openContractEditor(task.id, task.contract)
+                                  }
+                                >
+                                  {editingContractId === task.id
+                                    ? "Cancel"
+                                    : "Edit contract"}
+                                </button>
+                              )}
+                            </div>
                           </div>
-                          {contractDraft.error && (
+
+                          {editingContractId === task.id && contractDraft && (
+                            <div className={styles.contractEditor}>
+                              <label className={styles.contractField}>
+                                <span>
+                                  Allowed scope globs (comma-separated, blank =
+                                  unrestricted)
+                                </span>
+                                <input
+                                  type="text"
+                                  aria-label={`Allowed scope globs for ${task.title}`}
+                                  value={contractDraft.allowedGlobsText}
+                                  onChange={(e) =>
+                                    setContractDraft({
+                                      ...contractDraft,
+                                      allowedGlobsText: e.target.value,
+                                      error: null,
+                                    })
+                                  }
+                                  placeholder="e.g. packages/web/**, test/**"
+                                />
+                              </label>
+                              <label className={styles.contractField}>
+                                <span>Forbidden globs (comma-separated)</span>
+                                <input
+                                  type="text"
+                                  aria-label={`Forbidden globs for ${task.title}`}
+                                  value={contractDraft.forbiddenGlobsText}
+                                  onChange={(e) =>
+                                    setContractDraft({
+                                      ...contractDraft,
+                                      forbiddenGlobsText: e.target.value,
+                                      error: null,
+                                    })
+                                  }
+                                />
+                              </label>
+                              <label className={styles.contractField}>
+                                <span>
+                                  Executable verification commands (one per
+                                  line)
+                                </span>
+                                <textarea
+                                  rows={2}
+                                  aria-label={`Verification commands for ${task.title}`}
+                                  value={contractDraft.verificationCommandsText}
+                                  onChange={(e) =>
+                                    setContractDraft({
+                                      ...contractDraft,
+                                      verificationCommandsText: e.target.value,
+                                      error: null,
+                                    })
+                                  }
+                                />
+                              </label>
+                              <div className={styles.contractEditorBottom}>
+                                <label className={styles.strictToggle}>
+                                  <input
+                                    type="checkbox"
+                                    checked={
+                                      contractDraft.allowDependencyChanges
+                                    }
+                                    onChange={(e) =>
+                                      setContractDraft({
+                                        ...contractDraft,
+                                        allowDependencyChanges:
+                                          e.target.checked,
+                                      })
+                                    }
+                                  />
+                                  <span>
+                                    Allow package.json dependency edits
+                                  </span>
+                                </label>
+                                <button
+                                  type="button"
+                                  className={styles.primaryAction}
+                                  onClick={() =>
+                                    saveContractDraft(index, task.contract)
+                                  }
+                                >
+                                  Save contract
+                                </button>
+                              </div>
+                              {contractDraft.error && (
+                                <p className={styles.repoError} role="alert">
+                                  {contractDraft.error}
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {sliceVerifications?.[task.id]?.error && (
                             <p className={styles.repoError} role="alert">
-                              {contractDraft.error}
+                              {sliceVerifications[task.id]!.error}
                             </p>
                           )}
+
+                          {sliceVerifications?.[task.id]?.report &&
+                            sliceVerifications[task.id]!.report!.violations
+                              .length > 0 && (
+                              <ul
+                                className={styles.sliceViolationList}
+                                aria-label={`Conformance violations for ${task.title}`}
+                              >
+                                {sliceVerifications[
+                                  task.id
+                                ]!.report!.violations.map((v, vIdx) => (
+                                  <li key={vIdx}>
+                                    <code>{v.kind}</code>
+                                    {v.path ? ` (${v.path})` : ""}: {v.detail}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right Zone: Model Pair Selection, Routing Rationale & Cost Telemetry */}
+                    <div className={styles.taskRoutingCol}>
+                      {twoOptions.length >= 2 && onUpdateTaskModel && (
+                        <div
+                          className={styles.modelPairGrid}
+                          role="group"
+                          aria-label={`Recommended model options for ${task.title}`}
+                        >
+                          {twoOptions.map((opt, optIdx) => {
+                            const isSelected =
+                              opt.candidate.model === task.model;
+                            const baseOptUsd = estimateTaskUsd(
+                              task,
+                              opt.candidate,
+                            );
+                            const optUsd =
+                              baseOptUsd !== null
+                                ? baseOptUsd * runMultiplier
+                                : null;
+                            const costTag =
+                              opt.candidate.billing === "local"
+                                ? "$0 local"
+                                : optUsd !== null
+                                  ? `~$${optUsd.toFixed(4)}`
+                                  : opt.candidate.billing;
+                            return (
+                              <button
+                                key={opt.candidate.model}
+                                type="button"
+                                aria-pressed={isSelected}
+                                className={`${styles.modelOptionCard} ${
+                                  isSelected ? styles.modelOptionCardActive : ""
+                                }`}
+                                onClick={() =>
+                                  onUpdateTaskModel(index, opt.candidate.model)
+                                }
+                              >
+                                <div className={styles.modelOptionTop}>
+                                  <span className={styles.modelOptionIdentity}>
+                                    <span
+                                      className={styles.modelOptionRadio}
+                                      aria-hidden="true"
+                                    >
+                                      {isSelected ? "■" : "□"}
+                                    </span>
+                                    <strong>{opt.candidate.label}</strong>
+                                    <span
+                                      className={`${styles.modelOptionRole} ${
+                                        optIdx === 0
+                                          ? styles.modelOptionRolePrimary
+                                          : styles.modelOptionRoleSecondary
+                                      }`}
+                                    >
+                                      {opt.roleLabel}
+                                    </span>
+                                  </span>
+                                  <span className={styles.modelOptionMeta}>
+                                    <span
+                                      className={`${styles.tierPill} ${
+                                        opt.candidate.tier === "frontier"
+                                          ? styles.tierFrontier
+                                          : opt.candidate.tier === "balanced"
+                                            ? styles.tierBalanced
+                                            : styles.tierFast
+                                      }`}
+                                    >
+                                      {opt.candidate.tier}
+                                    </span>
+                                    <span className={styles.modelOptionCost}>
+                                      {costTag}
+                                    </span>
+                                  </span>
+                                </div>
+                                <span className={styles.modelOptionReason}>
+                                  {opt.reason}
+                                </span>
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
 
-                      {sliceVerifications?.[task.id]?.error && (
-                        <p className={styles.repoError} role="alert">
-                          {sliceVerifications[task.id]!.error}
+                      <div className={styles.taskFooter}>
+                        <p>
+                          <strong>
+                            Why {candidate?.label ?? task.model}
+                          </strong>{" "}
+                          {task.why}
                         </p>
-                      )}
-
-                      {sliceVerifications?.[task.id]?.report &&
-                        sliceVerifications[task.id]!.report!.violations.length >
-                          0 && (
-                          <ul
-                            className={styles.sliceViolationList}
-                            aria-label={`Conformance violations for ${task.title}`}
-                          >
-                            {sliceVerifications[
-                              task.id
-                            ]!.report!.violations.map((v, vIdx) => (
-                              <li key={vIdx}>
-                                <code>{v.kind}</code>
-                                {v.path ? ` (${v.path})` : ""}: {v.detail}
-                              </li>
-                            ))}
-                          </ul>
+                        {task.alternatives.length > 0 && (
+                          <p>
+                            <strong>Fallbacks</strong>{" "}
+                            {task.alternatives
+                              .map((item) => {
+                                const altLabel =
+                                  candidates.find(
+                                    (c) => c.model === item.model,
+                                  )?.label ?? item.model;
+                                return `${altLabel} (${item.tradeoff})`;
+                              })
+                              .join(" · ")}
+                          </p>
                         )}
-                    </div>
-                  )}
-
-                  <div className={styles.taskFooter}>
-                    <p>
-                      <strong>Why {candidate?.label ?? task.model}</strong>{" "}
-                      {task.why}
-                    </p>
-                    {task.alternatives.length > 0 && (
-                      <p>
-                        <strong>Fallbacks</strong>{" "}
-                        {task.alternatives
-                          .map((item) => {
-                            const altLabel =
-                              candidates.find((c) => c.model === item.model)
-                                ?.label ?? item.model;
-                            return `${altLabel} (${item.tradeoff})`;
-                          })
-                          .join(" · ")}
-                      </p>
-                    )}
-                    <p className={styles.taskTokens}>
-                      <span>
-                        {task.inputTokens.toLocaleString()} in /{" "}
-                        {task.outputTokens.toLocaleString()} out
-                      </span>
-                      <span>
-                        {candidate?.billing === "local" ? (
-                          "$0.00 local OSS compute"
-                        ) : candidate?.billing === "subscription" &&
-                          taskUsd !== null ? (
-                          `Included in subscription (~$${taskUsd.toFixed(4)} API eq.)`
-                        ) : taskUsd !== null ? (
-                          <>
-                            ~${taskUsd.toFixed(4)} USD
-                            {candidate?.arenaAgentRank
-                              ? ` · Agent Arena #${candidate.arenaAgentRank}`
-                              : ""}
-                            {candidate?.sourceUrl ? (
+                        <p className={styles.taskTokens}>
+                          <span>
+                            {task.inputTokens.toLocaleString()} in /{" "}
+                            {task.outputTokens.toLocaleString()} out
+                          </span>
+                          <span>
+                            {candidate?.billing === "local" ? (
+                              "$0.00 local OSS compute"
+                            ) : candidate?.billing === "subscription" &&
+                              taskUsd !== null ? (
+                              `Included in subscription (~$${taskUsd.toFixed(4)} API eq.)`
+                            ) : taskUsd !== null ? (
                               <>
-                                {" · "}
-                                <a
-                                  href={candidate.sourceUrl}
-                                  target="_blank"
-                                  rel="noreferrer noopener"
-                                >
-                                  Rates
-                                </a>
+                                ~${taskUsd.toFixed(4)} USD
+                                {candidate?.arenaAgentRank
+                                  ? ` · Agent Arena #${candidate.arenaAgentRank}`
+                                  : ""}
+                                {candidate?.sourceUrl ? (
+                                  <>
+                                    {" · "}
+                                    <a
+                                      href={candidate.sourceUrl}
+                                      target="_blank"
+                                      rel="noreferrer noopener"
+                                    >
+                                      Rates
+                                    </a>
+                                  </>
+                                ) : null}
                               </>
-                            ) : null}
-                          </>
-                        ) : (
-                          "Unpriced setup"
-                        )}
-                      </span>
-                    </p>
+                            ) : (
+                              "Unpriced setup"
+                            )}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </li>
               );
@@ -1409,19 +1517,22 @@ export function PlanArtifactView({
           </ol>
         </section>
 
+        {/* ------------------------------------------------------------------
+            04 // Security Verification & Strict Gates
+            ------------------------------------------------------------------ */}
         {(strict || plan.security.length > 0) && (
-          <>
-            <hr className={styles.divider} />
-            <section className={styles.blueprintBlock}>
-              <div className={styles.sectionHeader}>
-                <span className={styles.sectionEyebrow}>Security</span>
-                <h3>
-                  {strict
-                    ? "Strict security verification"
-                    : "Security controls"}
-                </h3>
-              </div>
-              <div className={styles.planGrid}>
+          <section className={styles.specSection}>
+            <div className={styles.specSectionBar}>
+              <span className={styles.specSectionIndex}>04</span>
+              <span className={styles.sectionEyebrow}>Security</span>
+              <h3>
+                {strict
+                  ? "Strict security verification"
+                  : "Security controls"}
+              </h3>
+            </div>
+            {plan.security.length > 0 && (
+              <div className={styles.scopeLedgerGrid}>
                 {plan.security.map((item, index) => (
                   <div className={styles.planSubcard} key={index}>
                     <h4>{item.risk}</h4>
@@ -1432,29 +1543,31 @@ export function PlanArtifactView({
                   </div>
                 ))}
               </div>
-              {strict && (
-                <div className={styles.strictChecklist}>
-                  <PlanList
-                    title="Required review gates"
-                    values={strictChecks}
-                  />
-                </div>
-              )}
-            </section>
-          </>
+            )}
+            {strict && (
+              <div className={styles.strictChecklist}>
+                <PlanList
+                  title="Required review gates"
+                  values={strictChecks}
+                />
+              </div>
+            )}
+          </section>
         )}
-      </div>
+      </article>
 
-      <LocalHandoffStudio
-        plan={plan}
-        candidates={candidates}
-        strict={strict}
-        quotaMode={quotaMode}
-        customArchitectureMermaid={customArchitectureMermaid}
-        bridgeConnected={bridgeConnected}
-        bridgeRepoName={bridgeRepoName}
-        onApplyOverBridge={onApplyOverBridge}
-      />
+      <div id="spec-handoff">
+        <LocalHandoffStudio
+          plan={plan}
+          candidates={candidates}
+          strict={strict}
+          quotaMode={quotaMode}
+          customArchitectureMermaid={customArchitectureMermaid}
+          bridgeConnected={bridgeConnected}
+          bridgeRepoName={bridgeRepoName}
+          onApplyOverBridge={onApplyOverBridge}
+        />
+      </div>
     </div>
   );
 }

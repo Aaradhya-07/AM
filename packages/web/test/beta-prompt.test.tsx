@@ -305,6 +305,36 @@ describe("BetaPrompt 3-mode conversational UI", () => {
     expect(host.textContent).toContain("Master prompt");
     expect(host.textContent).toContain("Per-task slices (1)");
 
+    // Split workspace activates automatically with chat rail + full-height spec canvas
+    const stageEl = host.querySelector("main#main")!;
+    expect(stageEl.getAttribute("data-split")).toBe("true");
+    expect(stageEl.getAttribute("data-expanded")).toBe("false");
+    expect(host.textContent).toContain("SPEC // REV 01");
+
+    // 1-click Full screen toggle expands the specification canvas across the viewport
+    const expandBtn = host.querySelector(
+      'button[aria-label="Expand specification to full screen"]',
+    ) as HTMLButtonElement;
+    expect(expandBtn).toBeTruthy();
+    await act(async () => {
+      expandBtn.click();
+    });
+    expect(stageEl.getAttribute("data-expanded")).toBe("true");
+
+    // Clicking an Open refinement question restores split chat rail and pre-fills prompt
+    const questionBtn = Array.from(host.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(
+        "Should invalid rows block the whole import or be skipped?",
+      ),
+    )!;
+    await act(async () => {
+      questionBtn.click();
+    });
+    expect(stageEl.getAttribute("data-expanded")).toBe("false");
+    expect(textarea.value).toContain(
+      'Regarding "Should invalid rows block the whole import or be skipped?": ',
+    );
+
     await act(async () => root.unmount());
   });
 });

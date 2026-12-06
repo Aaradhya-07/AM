@@ -465,22 +465,22 @@ export function FlowGraph({
                     viewBox="0 0 10 10"
                     refX="8.5"
                     refY="5"
-                    markerWidth="6.5"
-                    markerHeight="6.5"
+                    markerWidth="6"
+                    markerHeight="6"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#eac6a6" />
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dcc6ac" />
                   </marker>
                   <marker
                     id={arrowDriftId}
                     viewBox="0 0 10 10"
                     refX="8.5"
                     refY="5"
-                    markerWidth="6.5"
-                    markerHeight="6.5"
+                    markerWidth="6"
+                    markerHeight="6"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f29b94" />
+                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#e07a72" />
                   </marker>
                 </defs>
 
@@ -491,19 +491,19 @@ export function FlowGraph({
                       y={sg.y}
                       width={sg.width}
                       height={sg.height}
-                      rx={12}
-                      fill="rgba(26, 23, 38, 0.62)"
-                      stroke="#352f49"
-                      strokeWidth="1.2"
-                      strokeDasharray="5 4"
+                      rx={2}
+                      fill="rgba(16, 20, 25, 0.72)"
+                      stroke="rgba(220, 198, 172, 0.24)"
+                      strokeWidth="1"
+                      strokeDasharray="4 3"
                     />
                     <text
-                      x={sg.x + 12}
-                      y={sg.y + 17}
-                      fill="#b8aec8"
-                      fontSize="10.5"
+                      x={sg.x + 10}
+                      y={sg.y + 16}
+                      fill="#b5aa99"
+                      fontSize="10"
                       fontFamily="ui-monospace, SFMono-Regular, monospace"
-                      letterSpacing="0.04em"
+                      letterSpacing="0.08em"
                     >
                       {truncateSvgText(sg.label.toUpperCase(), 42)}
                     </text>
@@ -516,16 +516,20 @@ export function FlowGraph({
                   const shortEdgeLabel = edge.label
                     ? truncateSvgText(edge.label, 38)
                     : "";
-                  const pillW = Math.max(64, shortEdgeLabel.length * 6.1 + 16);
+                  const pillW = Math.max(64, shortEdgeLabel.length * 6.1 + 14);
                   return (
                     <g key={`edge-${edge.index}`}>
                       <path
                         d={edge.pathD}
                         fill="none"
-                        stroke={isDriftedEdge ? "#e57373" : "#7c7093"}
-                        strokeWidth={edge.style === "thick" ? "2.2" : "1.65"}
+                        stroke={
+                          isDriftedEdge
+                            ? "#e07a72"
+                            : "rgba(220, 198, 172, 0.52)"
+                        }
+                        strokeWidth={edge.style === "thick" ? "1.8" : "1.3"}
                         strokeDasharray={
-                          edge.style === "dashed" ? "5 4" : undefined
+                          edge.style === "dashed" ? "4 3" : undefined
                         }
                         markerEnd={`url(#${
                           isDriftedEdge ? arrowDriftId : arrowNormalId
@@ -534,23 +538,27 @@ export function FlowGraph({
                       {shortEdgeLabel && (
                         <g
                           transform={`translate(${edge.labelX - pillW / 2}, ${
-                            edge.labelY - 11
+                            edge.labelY - 10
                           })`}
                         >
                           <rect
                             width={pillW}
-                            height={22}
-                            rx={11}
-                            fill="#12101a"
-                            stroke={isDriftedEdge ? "#a34952" : "#3a334e"}
+                            height={20}
+                            rx={2}
+                            fill="#0b0e12"
+                            stroke={
+                              isDriftedEdge
+                                ? "#9f4640"
+                                : "rgba(220, 198, 172, 0.26)"
+                            }
                             strokeWidth="1"
                           />
                           <text
                             x={pillW / 2}
-                            y={14.5}
+                            y={13.5}
                             textAnchor="middle"
-                            fill={isDriftedEdge ? "#f8b2a9" : "#dfd7ec"}
-                            fontSize="10"
+                            fill={isDriftedEdge ? "#f5b5ae" : "#ded6c8"}
+                            fontSize="9.8"
                             fontFamily="ui-monospace, SFMono-Regular, monospace"
                           >
                             {shortEdgeLabel}
@@ -564,22 +572,22 @@ export function FlowGraph({
                 {layout.nodes.map((node) => {
                   const strokeColor =
                     node.className === "drifted"
-                      ? "#e57373"
+                      ? "#e07a72"
                       : node.className === "frontier"
-                        ? "#f3c8a6"
+                        ? "#d08d2e"
                         : node.className === "fast"
-                          ? "#9ce0b6"
+                          ? "#7ec49b"
                           : node.className === "local"
-                            ? "#eac6a6"
-                            : "#4d4466";
+                            ? "#dcc6ac"
+                            : "rgba(220, 198, 172, 0.36)";
                   const fillBg =
                     node.className === "drifted"
-                      ? "#27141a"
+                      ? "#221214"
                       : node.className === "frontier"
-                        ? "#231915"
+                        ? "#1c1610"
                         : node.className === "fast"
-                          ? "#13241b"
-                          : "#1b1827";
+                          ? "#101d16"
+                          : "#12161c";
                   const maxChars = layout.direction === "LR" ? 25 : 32;
                   const [line1, line2] = wrapNodeLines(node.label, maxChars);
                   return (
@@ -590,20 +598,28 @@ export function FlowGraph({
                       <rect
                         width={node.width}
                         height={node.height}
-                        rx={11}
+                        rx={2}
                         fill={fillBg}
                         stroke={strokeColor}
-                        strokeWidth={node.className ? "1.7" : "1.3"}
+                        strokeWidth={node.className ? "1.35" : "1"}
                         strokeDasharray={
-                          node.className === "local" ? "5 3" : undefined
+                          node.className === "local" ? "4 3" : undefined
                         }
+                      />
+                      <line
+                        x1={0.5}
+                        y1={1}
+                        x2={0.5}
+                        y2={node.height - 1}
+                        stroke={strokeColor}
+                        strokeWidth="2.5"
                       />
                       <text
                         x={node.width / 2}
                         y={line2 ? node.height / 2 - 4 : node.height / 2 + 4}
                         textAnchor="middle"
-                        fill="#f6f1fa"
-                        fontSize="12"
+                        fill="#f5f2eb"
+                        fontSize="11.8"
                         fontWeight="500"
                       >
                         {line1}
@@ -613,8 +629,8 @@ export function FlowGraph({
                           x={node.width / 2}
                           y={node.height / 2 + 13}
                           textAnchor="middle"
-                          fill="#c2b8d4"
-                          fontSize="10.5"
+                          fill="#b9b0a2"
+                          fontSize="10.2"
                           fontFamily="ui-monospace, SFMono-Regular, monospace"
                         >
                           {line2}
@@ -700,114 +716,44 @@ export function FlowGraph({
       </div>
 
       {diagramKind === "architecture" && flows.length > 0 && (
-        <ol className={styles.flowDiagramList}>
-          {flows.map((flow, index) => {
-            const drifted = isFlowDrifted(flow, driftReport);
-            return (
-              <li
-                className={`${styles.flowEdgeCard} ${
-                  drifted ? styles.flowEdgeDrifted : ""
-                }`}
-                key={`${flow.from}-${flow.to}-${index}`}
-                data-drifted={drifted ? "true" : undefined}
-              >
-                <div className={`${styles.flowNode} ${styles.flowNodeSource}`}>
-                  <span className={styles.flowNodeKind}>
-                    <i aria-hidden="true" /> Source
+        <div className={styles.flowScheduleWrap}>
+          <div className={styles.flowScheduleHeader} aria-hidden="true">
+            <span>#</span>
+            <span>Route (Source → Target)</span>
+            <span>Payload</span>
+            <span>Trust boundary</span>
+            <span />
+          </div>
+          <ol className={styles.flowDiagramList}>
+            {flows.map((flow, index) => {
+              const drifted = isFlowDrifted(flow, driftReport);
+              return (
+                <li
+                  className={`${styles.flowEdgeCard} ${
+                    drifted ? styles.flowEdgeDrifted : ""
+                  }`}
+                  key={`${flow.from}-${flow.to}-${index}`}
+                  data-drifted={drifted ? "true" : undefined}
+                >
+                  <span className={styles.flowRowIndex}>
+                    {String(index + 1).padStart(2, "0")}
                   </span>
-                  <strong>{flow.from}</strong>
-                </div>
 
-                <div className={styles.flowConnector}>
+                  <div className={styles.flowRouteCell}>
+                    <strong>{flow.from}</strong>
+                    <span className={styles.flowRouteArrow} aria-hidden="true">
+                      →
+                    </span>
+                    <strong>{flow.to}</strong>
+                  </div>
+
                   <span className={styles.flowDataLabel}>{flow.data}</span>
 
-                  <svg
-                    className={styles.flowArrowHorizontal}
-                    viewBox="0 0 180 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <line
-                      x1="4"
-                      y1="12"
-                      x2="164"
-                      y2="12"
-                      stroke={drifted ? "#e57373" : "#554b68"}
-                      strokeWidth="1.5"
-                      strokeDasharray="4 4"
-                    />
-                    <circle
-                      cx="88"
-                      cy="12"
-                      r="4"
-                      fill="#181621"
-                      stroke={drifted ? "#f29b94" : "#eac6a6"}
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M158 6.5L168 12L158 17.5"
-                      stroke={drifted ? "#f29b94" : "#eac6a6"}
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-
-                  <svg
-                    className={styles.flowArrowVertical}
-                    viewBox="0 0 24 38"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <line
-                      x1="12"
-                      y1="3"
-                      x2="12"
-                      y2="30"
-                      stroke={drifted ? "#e57373" : "#554b68"}
-                      strokeWidth="1.5"
-                      strokeDasharray="3 3"
-                    />
-                    <circle
-                      cx="12"
-                      cy="15"
-                      r="3.5"
-                      fill="#181621"
-                      stroke={drifted ? "#f29b94" : "#eac6a6"}
-                      strokeWidth="1.4"
-                    />
-                    <path
-                      d="M7 25L12 33L17 25"
-                      stroke={drifted ? "#f29b94" : "#eac6a6"}
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-
                   <span className={styles.flowBoundaryBadge}>
-                    <svg
-                      aria-hidden="true"
-                      width="12"
-                      height="12"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M8 1.8 13 3.7v3.8c0 3.2-2.1 5.6-5 6.7-2.9-1.1-5-3.5-5-6.7V3.7L8 1.8Z" />
-                    </svg>
                     <span>{flow.boundary}</span>
                   </span>
-                </div>
 
-                <div className={`${styles.flowNode} ${styles.flowNodeTarget}`}>
-                  <div className={styles.flowNodeTargetTop}>
-                    <span className={styles.flowNodeKind}>
-                      <i aria-hidden="true" /> Target
-                    </span>
+                  <div className={styles.flowRowActionCell}>
                     {onUpdateFlows && flows.length > 1 && (
                       <button
                         type="button"
@@ -820,12 +766,11 @@ export function FlowGraph({
                       </button>
                     )}
                   </div>
-                  <strong>{flow.to}</strong>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       )}
 
       {driftReport && driftReport.items.length > 0 && (

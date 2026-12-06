@@ -239,8 +239,8 @@ export function LocalHandoffStudio({
                 : isSyncedWithRepo
                   ? `Applied to ${bridgeRepoName ?? "repo"} ✓`
                   : hasUnappliedEdits
-                    ? `Sync edits to ${bridgeRepoName ?? "repo"} ⚡`
-                    : `Apply to ${bridgeRepoName ?? "local repo"} ⚡`}
+                    ? `Sync edits to ${bridgeRepoName ?? "repo"} →`
+                    : `Apply to ${bridgeRepoName ?? "local repo"} →`}
             </button>
           )}
           <button
@@ -498,7 +498,7 @@ export function LocalHandoffStudio({
           {bridgeConnected && onApplyOverBridge && (
             <div className={styles.cliStepCard}>
               <div className={styles.cliStepHeader}>
-                <span className={styles.cliStepNum}>⚡</span>
+                <span className={styles.cliStepNum}>LIVE</span>
                 <div>
                   <h4>1-click apply via connected Local Bridge</h4>
                   <p>
