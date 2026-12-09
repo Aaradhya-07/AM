@@ -117,9 +117,13 @@ export async function POST(request: Request) {
         ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
         : "https://api.openai.com/v1/chat/completions";
   if (!endpoint) {
+    const authMode = process.env.ANVILMARK_PLANNER_AUTH?.trim();
+    if (provider === "configured" && authMode === "supabase-authenticated") {
+      return error("Sign in to use the self-hosted planner.", 403);
+    }
     if (
       provider === "configured" &&
-      process.env.ANVILMARK_PLANNER_AUTH?.trim() === "supabase-allowlist"
+      authMode === "supabase-allowlist"
     ) {
       return error(
         "Sign in with a permitted account to use the self-hosted planner.",
