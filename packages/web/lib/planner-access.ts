@@ -17,12 +17,16 @@ export async function getSelfHostedPlannerAccess(): Promise<{
     return token ? { endpoint, token } : null;
   }
 
-  if (mode !== "supabase-allowlist") return null;
-  const allowedEmails = (process.env.ANVILMARK_PLANNER_ALLOWED_EMAILS ?? "")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-  if (allowedEmails.length === 0) return null;
+  if (mode !== "supabase-allowlist" && mode !== "supabase-authenticated") {
+    return null;
+  }
+  const allowedEmails = mode === "supabase-allowlist"
+    ? (process.env.ANVILMARK_PLANNER_ALLOWED_EMAILS ?? "")
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean)
+    : null;
+  if (allowedEmails?.length === 0) return null;
 
   const supabase = await createClient();
   if (!supabase) return null;
@@ -30,10 +34,12 @@ export async function getSelfHostedPlannerAccess(): Promise<{
     data: { user },
     error,
   } = await supabase.auth.getUser();
-  const email = user?.email?.toLowerCase();
+  if (error || !user || user.is_anonymous) return null;
+  if (!allowedEmails) return { endpoint };
+
+  const email = user.email?.toLowerCase();
   if (
-    error ||
-    !user?.email_confirmed_at ||
+    !user.email_confirmed_at ||
     !email ||
     !allowedEmails.includes(email)
   ) {
