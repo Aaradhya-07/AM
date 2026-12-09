@@ -563,6 +563,8 @@ export function PlanArtifactView({
     null,
   );
   const [runMultiplier, setRunMultiplier] = useState<1 | 1.35 | 5>(1);
+  const [liveUpdateFlash, setLiveUpdateFlash] = useState(false);
+  const lastRoutingSignatureRef = useRef<string | null>(null);
   const [contractDraft, setContractDraft] = useState<{
     allowedGlobsText: string;
     forbiddenGlobsText: string;
@@ -581,6 +583,22 @@ export function PlanArtifactView({
   const waveSummary = computeExecutionWaves(plan.tasks);
   const savings = computePlanSavingsSummary(plan.tasks, candidates);
   const editedSet = new Set(editedArchitectureIndices);
+
+  const routingSignature = `${plan.tasks.map((t) => `${t.id}:${t.model}`).join("|")}|${strict ? "1" : "0"}|${runMultiplier}|${quotaMode ?? ""}|${routingPrefs?.mode ?? ""}:${(routingPrefs?.subscriptions ?? []).join(",")}`;
+
+  useEffect(() => {
+    if (lastRoutingSignatureRef.current === null) {
+      lastRoutingSignatureRef.current = routingSignature;
+      return;
+    }
+    if (lastRoutingSignatureRef.current !== routingSignature) {
+      lastRoutingSignatureRef.current = routingSignature;
+      setLiveUpdateFlash(true);
+      const timer = window.setTimeout(() => setLiveUpdateFlash(false), 1600);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [routingSignature]);
 
   function toggleSimulatorSubscription(subId: SubscriptionId) {
     if (!onSimulateRoutingPrefs || !routingPrefs) return;
@@ -894,9 +912,47 @@ export function PlanArtifactView({
         </div>
 
         {/* ------------------------------------------------------------------
+            Sticky Quick-Jump Spec Nav & Live Status Strip
+            ------------------------------------------------------------------ */}
+        <nav
+          className={styles.specQuickNav}
+          aria-label="Specification section navigation"
+        >
+          <div className={styles.specQuickNavLinks}>
+            <a href="#spec-overview">Overview</a>
+            <a href="#spec-scope">01 Scope</a>
+            <a href="#spec-architecture">02 Architecture</a>
+            <a href="#spec-slices">
+              03 Slices ({plan.tasks.length})
+            </a>
+            <a href="#spec-handoff">04 Handoff</a>
+          </div>
+          <div className={styles.specQuickNavStatus}>
+            {liveUpdateFlash && (
+              <span className={styles.liveRecalcPill} role="status">
+                Recalculated live
+              </span>
+            )}
+            {driftReport && (
+              <span
+                className={
+                  driftReport.items.length > 0
+                    ? styles.quickNavDriftAlert
+                    : styles.quickNavDriftAligned
+                }
+              >
+                {driftReport.items.length > 0
+                  ? `Drift: ${driftReport.items.length} alert${driftReport.items.length === 1 ? "" : "s"}`
+                  : "Drift Radar: Aligned ✓"}
+              </span>
+            )}
+          </div>
+        </nav>
+
+        {/* ------------------------------------------------------------------
             01 // Scope, Non-Goals, Assumptions & Open Refinements Ledger
             ------------------------------------------------------------------ */}
-        <section className={styles.specSection}>
+        <section id="spec-scope" className={styles.specSection}>
           <div className={styles.specSectionBar}>
             <span className={styles.specSectionIndex}>01</span>
             <span className={styles.sectionEyebrow}>Boundaries &amp; Scope</span>

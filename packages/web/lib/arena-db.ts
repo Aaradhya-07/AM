@@ -32,6 +32,35 @@ export interface ArenaLeaderboardPayload {
   source: CatalogSource;
 }
 
+export type ArenaHighlightRating = Pick<
+  ArenaRating,
+  "model_name" | "organization" | "rank" | "published_date"
+>;
+
+export function readLatestArenaHighlights(
+  configs: readonly string[],
+): ArenaHighlightRating[][] {
+  const db = new DatabaseSync(modelDatabasePath(), { readOnly: true });
+  try {
+    const standings = db.prepare(`
+      SELECT model_name, organization, rank, published_date
+      FROM arena_ratings
+      WHERE config = ? AND category = 'overall' AND rank IS NOT NULL
+        AND published_date = (
+          SELECT MAX(published_date) FROM arena_ratings
+          WHERE config = ? AND category = 'overall'
+        )
+      ORDER BY rank, model_name
+    `);
+    return configs.map(
+      (config) =>
+        standings.all(config, config) as unknown as ArenaHighlightRating[],
+    );
+  } finally {
+    db.close();
+  }
+}
+
 export function readArenaLeaderboard(
   requested: {
     config?: string;

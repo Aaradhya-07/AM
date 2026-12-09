@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SessionSurface } from "../components/session-surface";
 import { SiteFooter } from "../components/site-footer";
 import { ModelExplorer } from "./ModelExplorer";
+import { ModelHighlights } from "./ModelHighlights";
 import { readModelCatalog } from "../../lib/model-catalog-db";
 
 import "./model-atlas.css";
@@ -25,7 +26,10 @@ export default function ModelsPage() {
         Skip to content
       </a>
       <div id="main" tabIndex={-1}>
-        <ModelExplorer initialCatalog={catalog} />
+        <ModelExplorer
+          initialCatalog={catalog}
+          highlights={<ModelHighlights catalog={catalog} />}
+        />
       </div>
       <SiteFooter />
     </SessionSurface>

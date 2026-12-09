@@ -329,8 +329,9 @@ export async function startBridge(options: BridgeOptions) {
         request.socket.setTimeout(0);
         const resolvedEndpoint =
           parsed.data.endpoint ??
+          process.env.ANVILMARK_CALIBRATION_ENDPOINT ??
           process.env.ANVILMARK_PLANNER_ENDPOINT ??
-          "http://100.88.244.77:8080/v1/chat/completions";
+          "http://127.0.0.1:8080/v1/chat/completions";
         const calibration = await runRepoCalibration({
           root,
           models: parsed.data.models ?? ["qwen3-coder-30b-a3b", "qwen3.5-9b"],
@@ -446,6 +447,10 @@ export async function bridgeCommand({ args, io }: CommandContext) {
     "Bridge pairing URL " +
       bridge.url +
       "\nBridge pairing token " +
+      bridge.token +
+      "\nOne-paste pairing link " +
+      bridge.url +
+      "/?token=" +
       bridge.token +
       "\n",
   );

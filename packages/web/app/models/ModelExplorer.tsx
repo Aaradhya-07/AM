@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type {
   ModelCatalogPayload,
   ModelOffer,
@@ -856,8 +856,10 @@ function Detail({
 
 export function ModelExplorer({
   initialCatalog,
+  highlights,
 }: {
   initialCatalog: ModelCatalogPayload;
+  highlights?: ReactNode;
 }) {
   const [payload] = useState<ModelCatalogPayload>(initialCatalog);
   const [query, setQuery] = useState("");
@@ -1156,6 +1158,7 @@ export function ModelExplorer({
         id="catalog-content"
         className="mx-auto max-w-[1500px] px-5 pb-24 pt-7 sm:px-8 lg:px-10"
       >
+        {view === "directory" && highlights}
         {
           <>
             <div

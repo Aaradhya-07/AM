@@ -101,16 +101,16 @@ const ACCEPTED_IMAGE_MIMES = new Set<BetaAttachment["mimeType"]>([
 
 const examples = [
   {
-    label: "Build an internal tool",
-    idea: "Build an internal dashboard that shows which scheduled jobs are failing, who owns them, and how to retry a failed job safely.",
+    label: "Webhook retries + DLQ",
+    idea: "Add idempotent Stripe webhook processing with exponential backoff, a dead-letter queue, and replay tooling without allowing raw payment PII into application logs.",
   },
   {
-    label: "Clarify a rough idea",
-    idea: "Build a todo app for a small engineering team.",
+    label: "PII-redacted support triage",
+    idea: "Build a customer support triage pipeline that redacts PII locally before routing tickets to external LLMs, with strict audit logging and human override.",
   },
   {
-    label: "Plan a feature",
-    idea: "Add CSV imports to a small inventory app. Users should preview column mappings, see invalid rows, and avoid creating duplicates when they retry an import.",
+    label: "Deduplicated CSV importer",
+    idea: "Add CSV imports to an inventory app where users preview column mappings, inspect invalid rows, and retry failed batches safely without creating duplicates.",
   },
 ];
 

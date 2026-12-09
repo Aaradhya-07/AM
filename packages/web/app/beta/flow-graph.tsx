@@ -98,6 +98,7 @@ export function FlowGraph({
   const markerIdBase = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [diagramKind, setDiagramKind] = useState<DiagramKind>("architecture");
   const [viewMode, setViewMode] = useState<DiagramViewMode>("visual");
+  const [zoom, setZoom] = useState<number>(1);
   const [copied, setCopied] = useState(false);
   const [addingFlow, setAddingFlow] = useState(false);
   const [newFlowDraft, setNewFlowDraft] = useState({
@@ -448,10 +449,42 @@ export function FlowGraph({
       >
         {viewMode !== "code" && (
           <div className={styles.diagramCanvasWrap}>
+            {layout.nodes.length > 0 && (
+              <div className={styles.diagramZoomControls} aria-label="Diagram zoom controls">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+                  aria-label="Zoom out diagram"
+                  title="Zoom out"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom(1)}
+                  aria-label="Reset diagram zoom"
+                  title="Reset to 100%"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
+                  aria-label="Zoom in diagram"
+                  title="Zoom in"
+                >
+                  +
+                </button>
+              </div>
+            )}
             {layout.nodes.length > 0 ? (
               <svg
                 className={styles.mermaidSvgCanvas}
                 viewBox={`0 0 ${layout.width} ${layout.height}`}
+                style={{
+                  width: `${Math.round(zoom * 100)}%`,
+                  minWidth: zoom > 1 ? `${Math.round(layout.width * zoom)}px` : undefined,
+                }}
                 role="img"
                 aria-label={
                   diagramKind === "architecture"
@@ -460,6 +493,13 @@ export function FlowGraph({
                 }
               >
                 <defs>
+                  <filter id={`${markerIdBase}-drift-glow`} x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="2.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
                   <marker
                     id={arrowNormalId}
                     viewBox="0 0 10 10"
@@ -521,15 +561,21 @@ export function FlowGraph({
                     <g key={`edge-${edge.index}`}>
                       <path
                         d={edge.pathD}
+                        className={isDriftedEdge ? styles.driftedEdgePath : undefined}
                         fill="none"
                         stroke={
                           isDriftedEdge
-                            ? "#e07a72"
+                            ? "#f06a62"
                             : "rgba(220, 198, 172, 0.52)"
                         }
-                        strokeWidth={edge.style === "thick" ? "1.8" : "1.3"}
+                        strokeWidth={
+                          isDriftedEdge ? "2.1" : edge.style === "thick" ? "1.8" : "1.3"
+                        }
                         strokeDasharray={
-                          edge.style === "dashed" ? "4 3" : undefined
+                          isDriftedEdge ? "6 4" : edge.style === "dashed" ? "4 3" : undefined
+                        }
+                        filter={
+                          isDriftedEdge ? `url(#${markerIdBase}-drift-glow)` : undefined
                         }
                         markerEnd={`url(#${
                           isDriftedEdge ? arrowDriftId : arrowNormalId
@@ -644,6 +690,37 @@ export function FlowGraph({
               <p className={styles.diagramEmptyNote}>
                 Add nodes or edges in the Mermaid editor to preview the diagram.
               </p>
+            )}
+            {layout.nodes.length > 0 && (
+              <div className={styles.diagramLegendBar} aria-label="Diagram color legend">
+                {diagramKind === "dag" ? (
+                  <>
+                    <span className={styles.legendItem}>
+                      <i className={styles.legendSwatchFrontier} aria-hidden="true" />
+                      Frontier tier
+                    </span>
+                    <span className={styles.legendItem}>
+                      <i className={styles.legendSwatchFast} aria-hidden="true" />
+                      Balanced / Fast
+                    </span>
+                    <span className={styles.legendItem}>
+                      <i className={styles.legendSwatchLocal} aria-hidden="true" />
+                      Local OSS ($0)
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className={styles.legendItem}>
+                      <i className={styles.legendSwatchNormal} aria-hidden="true" />
+                      Declared boundary
+                    </span>
+                    <span className={styles.legendItem}>
+                      <i className={styles.legendSwatchDrift} aria-hidden="true" />
+                      Drift / policy violation
+                    </span>
+                  </>
+                )}
+              </div>
             )}
           </div>
         )}

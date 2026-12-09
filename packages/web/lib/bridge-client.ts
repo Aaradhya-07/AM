@@ -143,7 +143,15 @@ export function parseBridgePairingInput(
   rawUrlOrPairing: string,
   rawToken = "",
 ): { ok: true; config: BridgeConnectionConfig } | { ok: false; error: string } {
-  const trimmedInput = rawUrlOrPairing.trim() || DEFAULT_BRIDGE_BASE_URL;
+  const tokenLooksLikeUrl =
+    /^https?:\/\//i.test(rawToken.trim()) ||
+    /^(127\.0\.0\.1|localhost|\[::1\])(:\d{2,5})?\/\?token=/i.test(
+      rawToken.trim(),
+    );
+  const trimmedInput = tokenLooksLikeUrl
+    ? rawToken.trim()
+    : rawUrlOrPairing.trim() || DEFAULT_BRIDGE_BASE_URL;
+  const effectiveRawToken = tokenLooksLikeUrl ? "" : rawToken;
   let candidateUrlStr = trimmedInput;
 
   if (/^:?\d{2,5}$/.test(trimmedInput)) {
@@ -190,7 +198,7 @@ export function parseBridgePairingInput(
   }
 
   const queryToken = parsedUrl.searchParams.get("token")?.trim() ?? "";
-  const token = (rawToken.trim() || queryToken).trim();
+  const token = (effectiveRawToken.trim() || queryToken).trim();
   if (!token || token.length < 8 || token.length > 256 || /\s/.test(token)) {
     return {
       ok: false,

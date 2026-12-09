@@ -163,6 +163,26 @@ export async function collectCockpitSnapshot(directory: string, now: string) {
   };
 }
 
+function renderProgressBar(done: number, total: number, width = 10): string {
+  const safeTotal = Math.max(1, total);
+  const filled = Math.max(0, Math.min(width, Math.round((done / safeTotal) * width)));
+  return `[${"█".repeat(filled)}${"░".repeat(width - filled)}]`;
+}
+
+function sliceStateGlyph(state: string): string {
+  switch (state) {
+    case "accepted":
+      return "✓";
+    case "ready":
+      return "▶";
+    case "failed":
+    case "rejected":
+      return "✕";
+    default:
+      return "◌";
+  }
+}
+
 export async function cockpitCommand(
   context: CommandContext,
 ): Promise<ExitCode> {
@@ -182,28 +202,33 @@ export async function cockpitCommand(
   }
 
   const connBadges = [
-    `claude:${snap.connections.claude ? "on" : "off"}`,
-    `codex:${snap.connections.codex ? "on" : "off"}`,
-    `cursor:${snap.connections.cursor ? "on" : "off"}`,
-    `vscode:${snap.connections.vscode ? "on" : "off"}`,
-    `antigravity:${snap.connections.antigravity ? "on" : "off"}`,
-  ].join("  ");
+    `${snap.connections.claude ? "●" : "○"} claude`,
+    `${snap.connections.codex ? "●" : "○"} codex`,
+    `${snap.connections.cursor ? "●" : "○"} cursor`,
+    `${snap.connections.vscode ? "●" : "○"} vscode`,
+    `${snap.connections.antigravity ? "●" : "○"} antigravity`,
+  ].join("   ");
 
   const hookBadges = [
-    `git-pre-commit:${snap.hooks.gitPreCommitInstalled ? "on" : "off"}`,
-    `claude-stop:${snap.hooks.claudeStopHookInstalled ? "on" : "off"}`,
-  ].join("  ");
+    `${snap.hooks.gitPreCommitInstalled ? "●" : "○"} git-pre-commit`,
+    `${snap.hooks.claudeStopHookInstalled ? "●" : "○"} claude-stop`,
+  ].join("   ");
+
+  const stackSummary =
+    snap.languages.length > 0
+      ? ` · ${snap.languages.slice(0, 3).join(", ")}`
+      : "";
 
   const lines: string[] = [
-    `ANVILMARK MISSION CONTROL — ${snap.repoName} (${snap.totalTrackedFiles} files)`,
-    `  Agents & IDEs:  ${connBadges}`,
-    `  Guardrails:     ${hookBadges}`,
+    `╭─ ANVILMARK MISSION CONTROL — ${snap.repoName} (${snap.totalTrackedFiles} files${stackSummary})`,
+    `│  Agents & IDEs:  ${connBadges}`,
+    `│  Guardrails:     ${hookBadges}`,
   ];
 
   if (!snap.activePlan) {
     lines.push(
-      "",
-      "  Active Plan:    none locked yet",
+      "│  Active Plan:    none locked yet",
+      "╰───────────────────────────────────────────────────────────────────────",
       "",
       "  Quickstart (100% local, no extra API key required):",
       "    1. anvilmark connect --with-hooks     # wire Claude Code, Codex, Cursor, VS Code & Antigravity",
@@ -213,22 +238,26 @@ export async function cockpitCommand(
     );
   } else {
     const p = snap.activePlan;
+    const progress = renderProgressBar(p.acceptedCount, p.totalSlices, 12);
     const driftText =
       snap.driftStatus === "aligned"
         ? "ALIGNED ✓"
         : snap.driftStatus === "drifted"
-          ? `DRIFTED (${snap.driftFindingsCount} finding(s))`
+          ? `DRIFTED ! (${snap.driftFindingsCount} finding(s))`
           : snap.driftStatus.toUpperCase();
 
     lines.push(
-      `  Active Plan:    ${p.title} (${p.acceptedCount}/${p.totalSlices} accepted · quota:${p.quotaMode})`,
-      `  Drift Radar:    ${driftText}`,
+      `│  Active Plan:    ${p.title}`,
+      `│  Progress:       ${progress} ${p.acceptedCount}/${p.totalSlices} accepted · quota:${p.quotaMode}${p.strict ? " · strict" : ""}`,
+      `│  Drift Radar:    ${driftText}`,
+      "╰───────────────────────────────────────────────────────────────────────",
       "",
       "  Ordered Task Slices:",
       ...p.slices.map((s) => {
+        const glyph = sliceStateGlyph(s.state);
         const tag = s.state.toUpperCase().padEnd(8);
         const rev = s.reviewerFamily ? ` [review:${s.reviewerFamily}]` : "";
-        return `    ${String(s.index).padStart(2, "0")} [W${s.wave}] ${tag} ${s.id} — ${s.title} -> ${s.model}${rev}`;
+        return `    ${glyph} ${String(s.index).padStart(2, "0")} [W${s.wave}] ${tag} ${s.id} — ${s.title} -> ${s.model}${rev}`;
       }),
       "",
       p.nextReadySliceId
@@ -246,7 +275,10 @@ export async function cockpitCommand(
           m.attempts > 0
             ? Math.round((m.acceptedFirstPass / m.attempts) * 100)
             : 0;
-        return `    • ${m.model}: ${pct}% 1st-pass (${m.acceptedFirstPass}/${m.attempts}), ${Math.round(m.meanReworkRatio * 100)}% rework`;
+        const bar = renderProgressBar(pct, 100, 10);
+        const scope = [m.pathPrefix, m.taskCategory].filter(Boolean).join(" · ");
+        const label = (scope ? `${m.model} (${scope})` : m.model).padEnd(40);
+        return `    • ${label} ${bar} ${String(pct).padStart(3)}% 1st-pass (${m.acceptedFirstPass}/${m.attempts}), ${Math.round(m.meanReworkRatio * 100)}% rework`;
       }),
     );
   }
