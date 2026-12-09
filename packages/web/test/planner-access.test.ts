@@ -101,4 +101,24 @@ describe("protected model gateway", () => {
     getUser.mockResolvedValue({ data: { user }, error: null });
     expect(await getSelfHostedPlannerAccess()).toEqual({ endpoint: localEndpoint });
   });
+
+  it("allows all signed-in accounts while rejecting anonymous sessions", async () => {
+    vi.stubEnv("ANVILMARK_PLANNER_AUTH", "supabase-authenticated");
+    createClient.mockResolvedValue({ auth: { getUser } });
+
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    expect(await getSelfHostedPlannerAccess()).toBeNull();
+
+    getUser.mockResolvedValue({
+      data: { user: { id: "anonymous", is_anonymous: true } },
+      error: null,
+    });
+    expect(await getSelfHostedPlannerAccess()).toBeNull();
+
+    getUser.mockResolvedValue({
+      data: { user: { id: "visitor", email: "visitor@example.com" } },
+      error: null,
+    });
+    expect(await getSelfHostedPlannerAccess()).toEqual({ endpoint });
+  });
 });
