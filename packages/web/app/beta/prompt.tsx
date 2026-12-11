@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 
 import {
@@ -46,10 +47,19 @@ import {
   type ArchitectureDriftReport,
   type BridgeConnectionConfig,
 } from "../../lib/bridge-client";
+import type { SyncedRepoRecord } from "../../lib/cloud-outcomes";
+import {
+  PRERUN_CLOUD_RECORD,
+  PRERUN_DRIFT_REPORT,
+  PRERUN_REPO_CONTEXT,
+  PRERUN_SLICE_VERIFICATIONS,
+  buildCalibratedPrerunShowcase,
+} from "../../lib/prerun-showcase";
 import {
   RepoOutcomesSummarySchema,
   type RepoOutcomesSummary,
 } from "../../lib/outcome-priors";
+import type { OutcomesSourceKind } from "../components/repo-performance-report";
 import type { GeneratedPlan, PlanningInput } from "../../lib/planner";
 import {
   defaultRoutingPreferences,
@@ -416,6 +426,13 @@ export function BetaPrompt({
   const [repoOutcomes, setRepoOutcomes] = useState<RepoOutcomesSummary | null>(
     null,
   );
+  const [outcomesSourceKind, setOutcomesSourceKind] =
+    useState<OutcomesSourceKind>("file");
+  const [cloudRecords, setCloudRecords] = useState<SyncedRepoRecord[]>([]);
+  const [activeCloudRecord, setActiveCloudRecord] =
+    useState<SyncedRepoRecord | null>(null);
+  const [cloudFetching, setCloudFetching] = useState(false);
+  const [hostedOrigin, setHostedOrigin] = useState<string | null>(null);
   const [driftReport, setDriftReport] =
     useState<ArchitectureDriftReport | null>(null);
   const [bridgeConfig, setBridgeConfig] =
@@ -510,6 +527,16 @@ export function BetaPrompt({
 
   useEffect(() => {
     setSavedThreads(loadSavedThreads());
+    if (typeof window !== "undefined") {
+      const orig = window.location.origin;
+      if (
+        orig &&
+        orig !== "http://localhost:3000" &&
+        orig !== "http://127.0.0.1:3000"
+      ) {
+        setHostedOrigin(orig);
+      }
+    }
     const storedBridge = loadBridgeSessionConfig();
     if (storedBridge) {
       setBridgeUrlInput(storedBridge.baseUrl);
@@ -519,7 +546,10 @@ export function BetaPrompt({
           setBridgeConfig(storedBridge);
           setBridgeRepoName(snapshot.health.repoName);
           if (snapshot.repoContext) setRepoContext(snapshot.repoContext);
-          if (snapshot.outcomes) setRepoOutcomes(snapshot.outcomes);
+          if (snapshot.outcomes) {
+            setRepoOutcomes(snapshot.outcomes);
+            setOutcomesSourceKind("bridge");
+          }
           if (snapshot.drift) setDriftReport(snapshot.drift);
         })
         .catch(() => {
@@ -530,6 +560,43 @@ export function BetaPrompt({
       abortRef.current?.abort();
     };
   }, []);
+
+  async function refreshCloudOutcomes(autoAttachIfEmpty = false) {
+    if (!authUserId) return;
+    setCloudFetching(true);
+    try {
+      const res = await fetch("/api/cloud/outcomes", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        records?: SyncedRepoRecord[];
+      };
+      const list = data.records ?? [];
+      setCloudRecords(list);
+      if (autoAttachIfEmpty && list[0]) {
+        setActiveCloudRecord((prev) => prev ?? list[0]!);
+        setRepoOutcomes((current) => {
+          if (current) return current;
+          setOutcomesSourceKind("cloud");
+          recalibrateActivePlans({ nextOutcomes: list[0]!.payload.outcomes });
+          return list[0]!.payload.outcomes;
+        });
+      }
+    } catch {
+      // Offline or unconfigured Supabase; local modes remain fully functional.
+    } finally {
+      setCloudFetching(false);
+    }
+  }
+
+  useEffect(() => {
+    if (authUserId) {
+      void refreshCloudOutcomes(true);
+    } else {
+      setCloudRecords([]);
+      setActiveCloudRecord(null);
+    }
+  }, [authUserId]);
 
   useEffect(() => {
     if (!bridgeConfig) return;
@@ -548,6 +615,7 @@ export function BetaPrompt({
           setDriftReport(event.data);
         } else if (event.type === "outcomes_updated") {
           setRepoOutcomes(event.data);
+          setOutcomesSourceKind("bridge");
           recalibrateActivePlans({ nextOutcomes: event.data });
         } else if (event.type === "plan_applied") {
           void fetchBridgeDrift(bridgeConfig)
@@ -808,6 +876,8 @@ export function BetaPrompt({
         return;
       }
       setRepoOutcomes(parsed.data);
+      setOutcomesSourceKind("file");
+      setActiveCloudRecord(null);
       recalibrateActivePlans({ nextOutcomes: parsed.data });
       setRepoOpen(false);
     } catch {
@@ -840,6 +910,7 @@ export function BetaPrompt({
       }
       if (snapshot.outcomes) {
         setRepoOutcomes(snapshot.outcomes);
+        setOutcomesSourceKind("bridge");
         recalibrateActivePlans({ nextOutcomes: snapshot.outcomes });
       }
       if (snapshot.drift) setDriftReport(snapshot.drift);
@@ -862,6 +933,81 @@ export function BetaPrompt({
     clearBridgeSessionConfig();
   }
 
+  function handleSelectCloudRepo(record: SyncedRepoRecord) {
+    setActiveCloudRecord(record);
+    setRepoOutcomes(record.payload.outcomes);
+    setOutcomesSourceKind("cloud");
+    recalibrateActivePlans({ nextOutcomes: record.payload.outcomes });
+  }
+
+  function handleClearOutcomes() {
+    setRepoOutcomes(null);
+    setActiveCloudRecord(null);
+    recalibrateActivePlans({ nextOutcomes: null });
+  }
+
+  function handleAttachPrerunReportOnly() {
+    setActiveCloudRecord(PRERUN_CLOUD_RECORD);
+    setRepoOutcomes(PRERUN_CLOUD_RECORD.payload.outcomes);
+    setOutcomesSourceKind("showcase");
+    setDriftReport((prev) => prev ?? PRERUN_DRIFT_REPORT);
+    recalibrateActivePlans({
+      nextOutcomes: PRERUN_CLOUD_RECORD.payload.outcomes,
+    });
+    setRepoOpen(false);
+  }
+
+  function handleLoadPrerunFullCycle() {
+    const showcase = buildCalibratedPrerunShowcase();
+    const userEntryId = ++entryIdRef.current;
+    const planEntryId = ++entryIdRef.current;
+    const originalTaskReasons: Record<string, { model: string; why: string }> =
+      {};
+    for (const task of showcase.plan.tasks) {
+      originalTaskReasons[task.id] = { model: task.model, why: task.why };
+    }
+    const nextEntries: ThreadEntry[] = [
+      {
+        id: userEntryId,
+        role: "user",
+        content: showcase.userPrompt,
+      },
+      {
+        id: planEntryId,
+        role: "assistant",
+        mode: "plan",
+        reply: showcase.assistantReply,
+        plan: showcase.plan,
+        candidates: showcase.candidates,
+        catalogDate: showcase.catalogDate,
+        strict: true,
+        originalArchitecture: showcase.plan.architecture.map((item) => ({
+          ...item,
+        })),
+        originalTaskReasons,
+      },
+    ];
+    const nextThreadId = createThreadId();
+    setActiveThreadId(nextThreadId);
+    setEntries(nextEntries);
+    setSelectedPlanEntryId(planEntryId);
+    setStrict(true);
+    setRepoContext(PRERUN_REPO_CONTEXT);
+    setActiveCloudRecord(PRERUN_CLOUD_RECORD);
+    setRepoOutcomes(PRERUN_CLOUD_RECORD.payload.outcomes);
+    setOutcomesSourceKind("showcase");
+    setDriftReport(PRERUN_DRIFT_REPORT);
+    setSliceVerifications(PRERUN_SLICE_VERIFICATIONS);
+    setMobilePane("plan");
+    setRepoOpen(false);
+    persistThread(nextThreadId, nextEntries, PRERUN_REPO_CONTEXT);
+  }
+
+  const effectiveBridgeSnippet = hostedOrigin
+    ? `${BRIDGE_COMMAND_SNIPPET} --allow-origin ${hostedOrigin}`
+    : BRIDGE_COMMAND_SNIPPET;
+  const cloudSyncSnippet = "npx anvilmark login && npx anvilmark sync";
+
   async function handleCalibrateOverBridge() {
     if (!bridgeConfig || calibratingRepo) return;
     setRepoError(null);
@@ -878,6 +1024,7 @@ export function BetaPrompt({
         runChecks: false,
       });
       setRepoOutcomes(res.outcomes);
+      setOutcomesSourceKind("bridge");
       recalibrateActivePlans({ nextOutcomes: res.outcomes });
       const passedCount = res.calibration.trials.filter((t) => t.passed).length;
       setCalibrationStatusNote(
@@ -916,7 +1063,41 @@ export function BetaPrompt({
   }
 
   async function handleVerifySlice(sliceId: string) {
-    if (!bridgeConfig) return;
+    if (!bridgeConfig) {
+      if (outcomesSourceKind === "showcase") {
+        setSliceVerifications((current) => ({
+          ...current,
+          [sliceId]: { status: "running" },
+        }));
+        await new Promise((resolve) => window.setTimeout(resolve, 380));
+        setSliceVerifications((current) => ({
+          ...current,
+          [sliceId]: {
+            status: "passed",
+            report: {
+              schemaVersion: "anvilmark.slice-verification.v1",
+              verifiedAt: new Date().toISOString(),
+              sliceId,
+              passed: true,
+              changedFiles: [
+                "packages/web/app/components/repo-performance-report.tsx",
+              ],
+              violations: [],
+              checkResults: [
+                {
+                  command: "pnpm --filter @anvilmark/web build",
+                  exitCode: 0,
+                  durationMs: 1120,
+                  outputExcerpt:
+                    "Next.js production build succeeded · 0 out-of-scope or forbidden files",
+                },
+              ],
+            },
+          },
+        }));
+      }
+      return;
+    }
     setSliceVerifications((current) => ({
       ...current,
       [sliceId]: { status: "running" },
@@ -1898,7 +2079,15 @@ export function BetaPrompt({
           >
             <path d="M2.75 5.25A1.75 1.75 0 0 1 4.5 3.5h3l1.6 1.75h4.4a1.75 1.75 0 0 1 1.75 1.75v6A1.75 1.75 0 0 1 13.5 14.75h-9A1.75 1.75 0 0 1 2.75 13V5.25Z" />
           </svg>
-          <span>{bridgeConfig ? "Bridge · Live" : "Repo"}</span>
+          <span>
+            {bridgeConfig
+              ? "Bridge · Live"
+              : outcomesSourceKind === "cloud" && repoOutcomes
+                ? "Cloud · Synced"
+                : outcomesSourceKind === "showcase" && repoOutcomes
+                  ? "Showcase · 14 runs"
+                  : "Repo"}
+          </span>
           {(bridgeConfig || repoContext || repoOutcomes) && (
             <i className={styles.repoDot} aria-hidden="true" />
           )}
@@ -1908,28 +2097,128 @@ export function BetaPrompt({
           id={repoPanelId}
           className={styles.repoMenu}
           role="group"
-          aria-label="Local repository context intake"
+          aria-label="Local repository and cloud sync intake"
           hidden={!repoOpen}
         >
           <div className={styles.toolsMenuHeader}>
-            <strong>Local repository &amp; live bridge</strong>
+            <strong>Repository &amp; Outcomes Sync (Dual Mode)</strong>
             <p>
-              Pair over loopback for live context, 1-click plan apply, slice
-              verification, and drift radar—or import offline JSON snapshots.
+              Choose Option 1 (Google Account Cloud Sync—zero source code
+              uploaded) or Option 2 (100% Local Zero-Copy Bridge / JSON).
             </p>
           </div>
 
           <div className={styles.bridgeBox}>
             <span className={styles.repoStepLabel}>
-              Live Local Bridge (zero-copy)
+              Instant Pre-Run Presentation Demo
+            </span>
+            <div className={styles.repoImportButtons}>
+              <button
+                type="button"
+                className={styles.primaryAction}
+                onClick={handleLoadPrerunFullCycle}
+              >
+                ⚡ Load Full Pre-Run Cycle
+              </button>
+              <button
+                type="button"
+                className={styles.ghostAction}
+                onClick={handleAttachPrerunReportOnly}
+              >
+                Attach 14-Run Report Only
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.bridgeBox}>
+            <span className={styles.repoStepLabel}>
+              Option 1 · Google Account Cloud Sync
+            </span>
+            {user ? (
+              <div className={styles.bridgeConnectedStack}>
+                <div className={styles.repoSummaryBox}>
+                  <div>
+                    <strong>{user.email}</strong>
+                    <small>
+                      {cloudRecords.length > 0
+                        ? `${cloudRecords.length} synced repo(s)`
+                        : "Ready for CLI / MCP sync"}
+                    </small>
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className={styles.textButton}
+                      disabled={cloudFetching}
+                      onClick={() => void refreshCloudOutcomes(false)}
+                    >
+                      {cloudFetching ? "Syncing…" : "Refresh"}
+                    </button>
+                    <Link href="/cli-auth" className={styles.miniCopyBtn}>
+                      Link CLI ↗
+                    </Link>
+                  </div>
+                </div>
+                <div className={styles.catalogRefreshRow}>
+                  <code>{cloudSyncSnippet}</code>
+                  <button
+                    type="button"
+                    className={styles.miniCopyBtn}
+                    onClick={() =>
+                      void copySnippet("cloud-sync-cmd", cloudSyncSnippet)
+                    }
+                  >
+                    {copiedKey === "cloud-sync-cmd" ? "Copied ✓" : "Copy"}
+                  </button>
+                </div>
+                {cloudRecords.length > 0 && (
+                  <div className={styles.repoImportButtons}>
+                    {cloudRecords.map((rec) => {
+                      const isActiveCloud =
+                        outcomesSourceKind === "cloud" &&
+                        repoOutcomes?.repoName === rec.repoName;
+                      return (
+                        <button
+                          key={rec.repoName}
+                          type="button"
+                          className={
+                            isActiveCloud
+                              ? styles.primaryAction
+                              : styles.ghostAction
+                          }
+                          onClick={() => handleSelectCloudRepo(rec)}
+                        >
+                          {rec.repoName} ({rec.payload.usageTotals.totalRuns}{" "}
+                          runs){isActiveCloud ? " ✓" : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className={styles.bridgeConnectedStack}>
+                <div className={styles.catalogRefreshRow}>
+                  <code>{cloudSyncSnippet}</code>
+                  <Link href="/login" className={styles.miniCopyBtn}>
+                    Sign in with Google ↗
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className={styles.bridgeBox}>
+            <span className={styles.repoStepLabel}>
+              Option 2 · Live Local Bridge (100% local, zero-copy)
             </span>
             <div className={styles.catalogRefreshRow}>
-              <code>{BRIDGE_COMMAND_SNIPPET}</code>
+              <code>{effectiveBridgeSnippet}</code>
               <button
                 type="button"
                 className={styles.miniCopyBtn}
                 onClick={() =>
-                  void copySnippet("bridge-cmd", BRIDGE_COMMAND_SNIPPET)
+                  void copySnippet("bridge-cmd", effectiveBridgeSnippet)
                 }
               >
                 {copiedKey === "bridge-cmd" ? "Copied ✓" : "Copy"}
@@ -2102,10 +2391,7 @@ export function BetaPrompt({
                 <button
                   type="button"
                   className={styles.textButton}
-                  onClick={() => {
-                    setRepoOutcomes(null);
-                    recalibrateActivePlans({ nextOutcomes: null });
-                  }}
+                  onClick={handleClearOutcomes}
                 >
                   Clear
                 </button>
@@ -2554,6 +2840,17 @@ export function BetaPrompt({
           <div className={styles.examplesWrap} aria-hidden={active}>
             <div className={styles.examplesInner}>
               <ul className={styles.examples} aria-label="Example prompts">
+                <li>
+                  <button
+                    type="button"
+                    tabIndex={active ? -1 : undefined}
+                    disabled={active}
+                    onClick={handleLoadPrerunFullCycle}
+                  >
+                    ⚡ Load pre-run full-cycle showcase (14 runs){" "}
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                </li>
                 {examples.map((example) => (
                   <li key={example.label}>
                     <button
@@ -2620,6 +2917,7 @@ export function BetaPrompt({
                 <a href="#spec-architecture">02 Architecture</a>
                 <a href="#spec-slices">03 Slices</a>
                 <a href="#spec-handoff">04 Handoff</a>
+                <a href="#spec-report">05 Report</a>
               </nav>
             </div>
 
@@ -2696,10 +2994,26 @@ export function BetaPrompt({
               }
               sliceVerifications={sliceVerifications}
               onVerifySlice={
-                bridgeConfig
+                bridgeConfig || outcomesSourceKind === "showcase"
                   ? (sliceId) => void handleVerifySlice(sliceId)
                   : undefined
               }
+              repoOutcomes={repoOutcomes}
+              outcomesSourceKind={outcomesSourceKind}
+              accountEmail={user?.email ?? null}
+              cloudPayload={
+                outcomesSourceKind === "cloud" ||
+                outcomesSourceKind === "showcase"
+                  ? (activeCloudRecord?.payload ?? null)
+                  : null
+              }
+              onOpenRepoMenu={() => {
+                setRepoOpen(true);
+                setToolsOpen(false);
+                setSettingsOpen(false);
+              }}
+              onClearOutcomes={repoOutcomes ? handleClearOutcomes : undefined}
+              onLoadSampleReport={handleAttachPrerunReportOnly}
               onSelectQuestion={(question) => {
                 setPlanExpanded(false);
                 setMobilePane("chat");

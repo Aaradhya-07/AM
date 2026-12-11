@@ -23,7 +23,7 @@ import {
 import { runSliceGit, SliceId } from "./verify-slice.js";
 
 const OUTCOMES_USAGE =
-  "Usage: anvilmark outcomes [-C DIR] [--sync-git] [--write] [--json]";
+  "Usage: anvilmark outcomes [-C DIR] [--sync-git] [--write] [--sync-cloud] [--json]";
 const STORAGE = ".anvilmark/development";
 const SUMMARY = STORAGE + "/outcomes-summary.json";
 const Model = z.string().regex(/^[\w./:-]{1,120}$/);
@@ -630,7 +630,11 @@ export async function syncGitAttributedOutcomes(
 export async function outcomesCommand({ args, io }: CommandContext) {
   const parsed = parse(
     args,
-    { write: { type: "boolean" }, "sync-git": { type: "boolean" } },
+    {
+      write: { type: "boolean" },
+      "sync-git": { type: "boolean" },
+      "sync-cloud": { type: "boolean" },
+    },
     OUTCOMES_USAGE,
   );
   if (flag(parsed, "help")) {
@@ -646,6 +650,17 @@ export async function outcomesCommand({ args, io }: CommandContext) {
   const summary = await aggregateOutcomes(root, io.clock());
   if (flag(parsed, "write"))
     await writeRepoJson(await realpath(root), SUMMARY, summary);
+  if (flag(parsed, "sync-cloud")) {
+    const { syncCommand } = await import("./sync.js");
+    return await syncCommand({
+      io,
+      args: [
+        "-C",
+        root,
+        ...(flag(parsed, "json") ? ["--json"] : []),
+      ],
+    });
+  }
   if (flag(parsed, "json")) writeJson(io, summary);
   else {
     io.stdout(

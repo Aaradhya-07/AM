@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SessionSurface } from "../components/session-surface";
 import { SiteFooter } from "../components/site-footer";
+import { CloudRecords } from "./cloud-records";
 import { RunReader } from "./run-reader";
 export const metadata: Metadata = {
   title: "Your development records",
@@ -22,11 +23,12 @@ export default function WorkspacePage() {
             <em>Keep it in view.</em>
           </h1>
           <p>
-            Open a local development run to read the setup, associated changes,
-            recorded checks and cost basis. Your file stays in this browser’s
-            memory.
+            View metadata-only usage, cost, and Empirical Bayes repo win-rates
+            synced under your Google account, or open any local development run
+            file directly in browser memory.
           </p>
         </div>
+        <CloudRecords />
         <RunReader />
       </main>
       <SiteFooter />

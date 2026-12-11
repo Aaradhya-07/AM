@@ -153,6 +153,9 @@ create policy "Users can insert runs for their own projects"
   );
 
 -- Expose the operations above to signed-in users through the Data API.
+-- Note: Metadata-only CLI/MCP outcome & token/cost reports (`anvilmark sync`)
+-- persist versioned `anvilmark.cloud-outcomes.v1` JSONB snapshots in `public.contracts`
+-- linked to `public.projects` and `public.conformance_runs` under the user's RLS session.
 grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.projects to authenticated;
 grant select, insert on public.contracts, public.conformance_runs to authenticated;

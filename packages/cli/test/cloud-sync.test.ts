@@ -389,4 +389,180 @@ describe("cloud sync commands (login, whoami, logout, push)", () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+
+  it("completes browser loopback OAuth login (like Claude Code / Codex) and rejects tampered state", async () => {
+    const root = await tempDir("anvilmark-loopback-repo-");
+    const configHome = await tempDir("anvilmark-loopback-config-");
+    const io = scriptedIo({
+      cwd: root,
+      env: { ANVILMARK_CONFIG_HOME: configHome },
+      interactive: true,
+    });
+
+    const loginPromise = cli(
+      [
+        "login",
+        "--endpoint",
+        "https://anvilmark.vercel.app",
+        "--no-open",
+        "--timeout-ms",
+        "10000",
+      ],
+      io,
+    );
+
+    // Wait until CLI prints the /cli-auth URL with port & state
+    let authUrlStr = "";
+    for (let i = 0; i < 60; i++) {
+      const match = /Authorize URL:\s*(https:\/\/[^\s]+)/.exec(io.out());
+      if (match?.[1]) {
+        authUrlStr = match[1];
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(authUrlStr).toContain("https://anvilmark.vercel.app/cli-auth?");
+    const parsedUrl = new URL(authUrlStr);
+    const port = parsedUrl.searchParams.get("port");
+    const state = parsedUrl.searchParams.get("state");
+    expect(port).toBeTruthy();
+    expect(state).toMatch(/^[a-f0-9]{48}$/);
+
+    // 1. Tampered state must be rejected with 403
+    const badRes = await fetch(`http://127.0.0.1:${port}/callback`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://anvilmark.vercel.app",
+      },
+      body: JSON.stringify({
+        state: "0".repeat(48),
+        access_token: "forged_token",
+      }),
+    });
+    expect(badRes.status).toBe(403);
+
+    // 2. Valid browser consent callback completes login & saves email
+    const okRes = await fetch(`http://127.0.0.1:${port}/callback`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://anvilmark.vercel.app",
+      },
+      body: JSON.stringify({
+        state,
+        access_token: "sb_jwt_google_session_token_9999",
+        refresh_token: "sb_refresh_token_9999",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        email: "dev@example.com",
+        user_id: "11111111-2222-3333-4444-555555555555",
+      }),
+    });
+    expect(okRes.status).toBe(200);
+
+    const exitCode = await loginPromise;
+    expect(exitCode).toBe(0);
+    expect(io.out()).toContain("dev@example.com");
+
+    const whoamiIo = scriptedIo({
+      cwd: root,
+      env: { ANVILMARK_CONFIG_HOME: configHome },
+    });
+    await cli(["login", "--whoami"], whoamiIo);
+    expect(whoamiIo.out()).toContain("Account:      dev@example.com");
+  });
+
+  it("supports one-time --code login and transmits metadata-only outcomes via anvilmark sync", async () => {
+    const { repo } = await import("./slice-fixture.js");
+    const { appendSliceOutcome } = await import("../src/commands/outcomes.js");
+
+    const root = await repo();
+    const configHome = await tempDir("anvilmark-sync-config-");
+
+    await appendSliceOutcome(
+      root,
+      {
+        slice_id: "auth-slice",
+        status: "accepted",
+        configured_model: "qwen3.5-9b",
+        served_model: "qwen3.5-9b",
+        provider: "am-server",
+        task_category: "backend",
+        path_prefix: "src",
+        attempts: 1,
+        retries: 0,
+        input_tokens: 1200,
+        output_tokens: 340,
+        rework_ratio: 0.12,
+        observed_usd: 0,
+      },
+      true,
+      "2026-12-11T06:00:00.000Z",
+    );
+
+    let receivedAuth = "";
+    let receivedBody: Record<string, unknown> | null = null;
+    const server = createServer((req, res) => {
+      receivedAuth = req.headers.authorization ?? "";
+      let body = "";
+      req.on("data", (c) => {
+        body += String(c);
+      });
+      req.on("end", () => {
+        receivedBody = JSON.parse(body) as Record<string, unknown>;
+        res.writeHead(201, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            ok: true,
+            projectId: "proj-123",
+            email: "team@example.com",
+          }),
+        );
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    const port = typeof addr === "object" && addr ? addr.port : 0;
+    const endpoint = `http://127.0.0.1:${port}`;
+
+    try {
+      const codePayload = Buffer.from(
+        JSON.stringify({
+          access_token: "sb_manual_code_token_abcd1234",
+          email: "team@example.com",
+          endpoint,
+        }),
+        "utf8",
+      ).toString("base64url");
+
+      const loginIo = scriptedIo({
+        cwd: root,
+        env: { ANVILMARK_CONFIG_HOME: configHome },
+      });
+      const loginExit = await cli(
+        ["login", "--code", `am_cli_code_${codePayload}`],
+        loginIo,
+      );
+      expect(loginExit).toBe(0);
+      expect(loginIo.out()).toContain("team@example.com");
+
+      const syncIo = scriptedIo({
+        cwd: root,
+        env: { ANVILMARK_CONFIG_HOME: configHome },
+      });
+      const syncExit = await cli(["sync", "-C", root], syncIo);
+      expect(syncExit).toBe(0);
+      expect(receivedAuth).toBe("Bearer sb_manual_code_token_abcd1234");
+      expect(receivedBody).toBeTruthy();
+      expect(receivedBody?.schemaVersion).toBe("anvilmark.cloud-outcomes.v1");
+      const totals = receivedBody?.usageTotals as Record<string, unknown>;
+      expect(totals.totalRuns).toBe(1);
+      expect(totals.totalInputTokens).toBe(1200);
+      expect(totals.totalOutputTokens).toBe(340);
+      expect(totals.totalObservedUsd).toBe(0);
+      expect(syncIo.out()).toContain("1,540");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });

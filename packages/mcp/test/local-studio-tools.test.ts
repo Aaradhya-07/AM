@@ -226,6 +226,20 @@ it("serves ui://anvilmark/cockpit.html MCP App resource and executes prepare_pla
     expect(cal.result.structuredContent.outcomes.schemaVersion).toBe(
       "anvilmark.outcomes-summary.v1",
     );
+
+    // 8. Verify sync_repo_outcomes dry-run via MCP stdio
+    const syncDry = await client.request("tools/call", {
+      name: "sync_repo_outcomes",
+      arguments: {
+        dry_run: true,
+      },
+    });
+    expect(syncDry.result.isError).toBeUndefined();
+    expect(syncDry.result.structuredContent.ok).toBe(true);
+    expect(syncDry.result.structuredContent.dry_run).toBe(true);
+    expect(syncDry.result.structuredContent.payload.schemaVersion).toBe(
+      "anvilmark.cloud-outcomes.v1",
+    );
   } finally {
     await client.close();
   }

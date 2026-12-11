@@ -8,6 +8,12 @@ import type {
   PlanHandoffBundle,
 } from "../../lib/beta-turn";
 import type { ArchitectureDriftReport } from "../../lib/bridge-client";
+import type { CloudOutcomesSyncPayload } from "../../lib/cloud-outcomes";
+import type { RepoOutcomesSummary } from "../../lib/outcome-priors";
+import {
+  RepoPerformanceReport,
+  type OutcomesSourceKind,
+} from "../components/repo-performance-report";
 import {
   strictChecks,
   type GeneratedPlan,
@@ -525,6 +531,13 @@ export function PlanArtifactView({
   onUpdateFlows,
   onSimulateRoutingPrefs,
   onToggleStrict,
+  repoOutcomes = null,
+  outcomesSourceKind = "file",
+  accountEmail = null,
+  cloudPayload = null,
+  onOpenRepoMenu,
+  onClearOutcomes,
+  onLoadSampleReport,
 }: {
   plan: GeneratedPlan;
   candidates: readonly RoutableCandidate[];
@@ -558,6 +571,13 @@ export function PlanArtifactView({
     | undefined;
   onSimulateRoutingPrefs?: ((next: RoutingPreferences) => void) | undefined;
   onToggleStrict?: ((nextStrict: boolean) => void) | undefined;
+  repoOutcomes?: RepoOutcomesSummary | null | undefined;
+  outcomesSourceKind?: OutcomesSourceKind | undefined;
+  accountEmail?: string | null | undefined;
+  cloudPayload?: CloudOutcomesSyncPayload | null | undefined;
+  onOpenRepoMenu?: (() => void) | undefined;
+  onClearOutcomes?: (() => void) | undefined;
+  onLoadSampleReport?: (() => void) | undefined;
 }) {
   const [editingContractId, setEditingContractId] = useState<string | null>(
     null,
@@ -926,6 +946,7 @@ export function PlanArtifactView({
               03 Slices ({plan.tasks.length})
             </a>
             <a href="#spec-handoff">04 Handoff</a>
+            <a href="#spec-report">05 Usage &amp; Learning</a>
           </div>
           <div className={styles.specQuickNavStatus}>
             {liveUpdateFlash && (
@@ -1275,22 +1296,28 @@ export function PlanArtifactView({
                               )}
                             </div>
                             <div className={styles.sliceContractActions}>
-                              {bridgeConnected && onVerifySlice && (
-                                <button
-                                  type="button"
-                                  className={styles.miniCopyBtn}
-                                  disabled={
-                                    sliceVerifications?.[task.id]?.status ===
+                              {(bridgeConnected ||
+                                outcomesSourceKind === "showcase") &&
+                                onVerifySlice && (
+                                  <button
+                                    type="button"
+                                    className={styles.miniCopyBtn}
+                                    disabled={
+                                      sliceVerifications?.[task.id]?.status ===
+                                      "running"
+                                    }
+                                    onClick={() => onVerifySlice(task.id)}
+                                  >
+                                    {sliceVerifications?.[task.id]?.status ===
                                     "running"
-                                  }
-                                  onClick={() => onVerifySlice(task.id)}
-                                >
-                                  {sliceVerifications?.[task.id]?.status ===
-                                  "running"
-                                    ? "Verifying…"
-                                    : "Verify slice"}
-                                </button>
-                              )}
+                                      ? "Verifying…"
+                                      : sliceVerifications?.[task.id]
+                                            ?.status === "failed" &&
+                                          outcomesSourceKind === "showcase"
+                                        ? "Simulate fix & re-verify ✓"
+                                        : "Verify slice"}
+                                  </button>
+                                )}
                               {onUpdateTaskContract && (
                                 <button
                                   type="button"
@@ -1622,6 +1649,27 @@ export function PlanArtifactView({
           bridgeConnected={bridgeConnected}
           bridgeRepoName={bridgeRepoName}
           onApplyOverBridge={onApplyOverBridge}
+        />
+      </div>
+
+      <div id="spec-report" style={{ marginTop: "24px" }}>
+        <RepoPerformanceReport
+          outcomes={repoOutcomes}
+          sourceKind={outcomesSourceKind}
+          accountEmail={accountEmail}
+          branch={cloudPayload?.branch ?? null}
+          commitSha={cloudPayload?.commitSha ?? null}
+          usageTotals={cloudPayload?.usageTotals ?? null}
+          verification={cloudPayload?.verification ?? null}
+          driftReport={driftReport}
+          candidates={candidates}
+          plannedTotalTokens={plan.tasks.reduce(
+            (sum, task) => sum + task.inputTokens + task.outputTokens,
+            0,
+          )}
+          onOpenRepoMenu={onOpenRepoMenu}
+          onClearOutcomes={onClearOutcomes}
+          onLoadSampleReport={onLoadSampleReport}
         />
       </div>
     </div>

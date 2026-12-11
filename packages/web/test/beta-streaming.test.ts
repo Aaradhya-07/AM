@@ -812,7 +812,9 @@ describe("Wave 1 SSE streaming, warm triage, multimodal, repoContext & catalog s
       "pnpm --filter @anvilmark/web catalog:refresh",
     );
 
-    const stale = getCatalogFreshness(new Date("2026-11-26T12:00:00.000Z"));
+    const stale = getCatalogFreshness(
+      new Date(Date.parse(fresh.fetchedAt) + 30 * 86_400_000),
+    );
     expect(stale.ageDays).toBeGreaterThan(14);
     expect(stale.isStale).toBe(true);
 

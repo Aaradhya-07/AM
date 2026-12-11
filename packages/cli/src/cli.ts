@@ -48,6 +48,7 @@ import { nextCommand } from "./commands/next.js";
 import { INVENTORY_USAGE, inventoryCommand } from "./commands/inventory.js";
 import { LOGIN_USAGE, loginCommand } from "./commands/login.js";
 import { PUSH_USAGE, pushCommand } from "./commands/push.js";
+import { SYNC_USAGE, syncCommand } from "./commands/sync.js";
 import { QUALITY_USAGE, qualityCommand } from "./commands/quality.js";
 import { RULE_USAGE, ruleCommand } from "./commands/rule.js";
 import { reportError } from "./commands/common.js";
@@ -97,6 +98,7 @@ Start
   orchestrate     schedule slices and prepare isolated Git worktrees
   calibrate-repo  back-test models on historical Git commits to learn repo win-rates
   outcomes        summarize local development and slice outcomes
+  sync            sync metadata-only outcomes, tokens, cost & verdicts to cloud account
   verify-slice    verify changed files and checks against a slice contract
   ci-report       emit Markdown conformance, drift and provenance summary for CI/PRs
   apply-plan      apply a Studio plan handoff bundle to CLAUDE.md, AGENTS.md and Cursor rules
@@ -316,6 +318,8 @@ export async function run(
         return await loginCommand(context, sub);
       case "push":
         return await pushCommand(context);
+      case "sync":
+        return await syncCommand(context);
       default:
         io.stderr(`error: unknown command "${command}"\n\n${USAGE}\n`);
         return EXIT.usage;
@@ -336,6 +340,7 @@ export {
   INVENTORY_USAGE,
   LOGIN_USAGE,
   PUSH_USAGE,
+  SYNC_USAGE,
   QUALITY_USAGE,
   RULE_USAGE,
   SCAN_USAGE,

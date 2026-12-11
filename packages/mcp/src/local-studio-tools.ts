@@ -1,9 +1,11 @@
+import { homedir } from "node:os";
 import { lstat, realpath } from "node:fs/promises";
 import {
   HandoffPlan,
   PLAN_HANDOFF_VERSION,
   aggregateOutcomes,
   applyPlan,
+  buildCloudOutcomesPayload,
   exportRepoContext,
   loadSlicePlan,
   measureDrift,
@@ -11,9 +13,11 @@ import {
   readSliceOutcomes,
   renderCursorRule,
   renderInstructionSection,
+  resolveAuthenticatedSession,
   runRepoCalibration,
   sliceDigest,
   sliceWaves,
+  transmitCloudOutcomes,
   verifySlice,
   type PlanHandoffBundle,
   type PlanTarget,
@@ -1049,6 +1053,95 @@ export function registerLocalStudioTools(
               error instanceof Error
                 ? error.message
                 : "Could not calibrate repository.",
+          },
+          undefined,
+          true,
+        );
+      }
+    },
+  );
+
+  server.registerTool(
+    "sync_repo_outcomes",
+    {
+      title: "Sync repository outcomes & usage report to AnvilMark Cloud",
+      description:
+        "Transmits metadata-only repository model win-rates, token counts, observed USD cost, rework ratios, and conformance/drift verdicts to the user's authenticated AnvilMark Google/Web account (requires prior `anvilmark login`). Zero source code or prompts are ever sent.",
+      inputSchema: z.strictObject({
+        project_dir: z
+          .string()
+          .trim()
+          .min(1)
+          .max(1000)
+          .optional()
+          .describe("Absolute path to the target Git workspace directory"),
+        endpoint: z.string().trim().url().max(500).optional(),
+        dry_run: z.boolean().optional(),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async (args) => {
+      try {
+        const directory = await ensureRoot(args.project_dir);
+        const now = options.clock();
+        const payload = await buildCloudOutcomesPayload(directory, now);
+        if (args.dry_run) {
+          return respondJson(
+            { ok: true, dry_run: true, payload },
+            `Prepared metadata-only sync payload for "${payload.repoName}" (${payload.usageTotals.totalRuns} recorded runs).`,
+          );
+        }
+        const session = await resolveAuthenticatedSession({
+          env: process.env,
+          homedir: homedir(),
+          projectRoot: directory,
+          explicitEndpoint: args.endpoint,
+          clock: options.clock,
+        });
+        if (!session) {
+          return respondJson(
+            {
+              ok: false,
+              error:
+                "Not logged in to AnvilMark Cloud. Run `npx anvilmark login` to sign in with your Google account in the browser first.",
+            },
+            undefined,
+            true,
+          );
+        }
+        const synced = await transmitCloudOutcomes({
+          endpoint: session.endpoint,
+          token: session.token,
+          payload,
+        });
+        const email = synced.accountEmail ?? session.email ?? "authenticated account";
+        return respondJson(
+          {
+            ok: true,
+            account: email,
+            endpoint: session.endpoint,
+            repo_name: payload.repoName,
+            usage_totals: payload.usageTotals,
+            verification: payload.verification,
+          },
+          `Synced "${payload.repoName}" metadata (${payload.usageTotals.totalRuns} runs, ${(payload.usageTotals.totalInputTokens + payload.usageTotals.totalOutputTokens).toLocaleString("en-US")} tokens, $${payload.usageTotals.totalObservedUsd.toFixed(4)}) to ${email}.`,
+        );
+      } catch (error) {
+        options.diagnostics?.(
+          `sync_repo_outcomes: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return respondJson(
+          {
+            ok: false,
+            error:
+              error instanceof Error
+                ? error.message
+                : "Could not sync repository outcomes to AnvilMark Cloud.",
           },
           undefined,
           true,
