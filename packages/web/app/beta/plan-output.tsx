@@ -1652,7 +1652,7 @@ export function PlanArtifactView({
         />
       </div>
 
-      <div id="spec-report" style={{ marginTop: "24px" }}>
+      <div id="spec-report" className={styles.specReport}>
         <RepoPerformanceReport
           outcomes={repoOutcomes}
           sourceKind={outcomesSourceKind}

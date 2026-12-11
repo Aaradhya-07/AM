@@ -305,7 +305,12 @@ export function RepoPerformanceReport({
           </small>
         </div>
 
-        <div className={styles.tableWrap}>
+        <div
+          className={styles.tableWrap}
+          role="region"
+          aria-label="Model performance table"
+          tabIndex={0}
+        >
           <table className={styles.table}>
             <thead>
               <tr>
