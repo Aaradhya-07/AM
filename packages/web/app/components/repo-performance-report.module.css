@@ -2,8 +2,10 @@
   border: 1px solid var(--rule, #dcd6c8);
   border-radius: 20px;
   background: var(--sheet, #faf8f3);
+  color: var(--ink, #26231d);
   padding: clamp(18px, 3vw, 28px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
 }
 
@@ -18,6 +20,8 @@
 .titleGroup {
   display: grid;
   gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .eyebrowRow {
@@ -49,14 +53,14 @@
 
 .sourceCloud {
   border-color: #1f7a4c55;
-  background: #1f7a4c14;
-  color: #165b38;
+  background: light-dark(#1f7a4c14, #5eeaa21a);
+  color: light-dark(#165b38, #9ae6b4);
 }
 
 .sourceBridge {
   border-color: #2563eb44;
-  background: #2563eb12;
-  color: #1d4ed8;
+  background: light-dark(#2563eb12, #8aa9ff1a);
+  color: light-dark(#1d4ed8, #adc4ff);
 }
 
 .titleGroup h3 {
@@ -84,18 +88,25 @@
   border-radius: 9px;
   border: 1px solid var(--rule, #dcd6c8);
   background: var(--paper, #f2efe6);
+  color: inherit;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .actionBtn:hover {
-  filter: brightness(0.97);
+  background: color-mix(in srgb, var(--paper, #f2efe6) 90%, currentColor);
+}
+
+.actionBtn:focus-visible,
+.tableWrap:focus-visible {
+  outline: 2px solid var(--forest, #214c3a);
+  outline-offset: 3px;
 }
 
 .kpiGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 12px;
 }
 
@@ -131,6 +142,7 @@
 
 .sectionBlock {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 11px;
 }
 
@@ -165,6 +177,7 @@
   border-collapse: collapse;
   font-size: 13px;
   text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 
 .table th {
@@ -221,25 +234,25 @@
 .winTrack {
   height: 6px;
   border-radius: 999px;
-  background: #00000014;
+  background: light-dark(#00000014, #ffffff1a);
   overflow: hidden;
 }
 
 .winFillGood {
   height: 100%;
-  background: #1f7a4c;
+  background: light-dark(#1f7a4c, #7ec49b);
   border-radius: 999px;
 }
 
 .winFillWarn {
   height: 100%;
-  background: #b45309;
+  background: light-dark(#b45309, #ecb56a);
   border-radius: 999px;
 }
 
 .winFillBad {
   height: 100%;
-  background: #b91c1c;
+  background: light-dark(#b91c1c, #e07a72);
   border-radius: 999px;
 }
 
@@ -256,26 +269,26 @@
 }
 
 .verdictPromoted {
-  background: #1f7a4c18;
-  color: #165b38;
+  background: light-dark(#1f7a4c18, #5eeaa21a);
+  color: light-dark(#165b38, #9ae6b4);
   border: 1px solid #1f7a4c45;
 }
 
 .verdictScoped {
-  background: #d9770618;
-  color: #92400e;
+  background: light-dark(#d9770618, #ecb56a1a);
+  color: light-dark(#92400e, #f4c985);
   border: 1px solid #d9770645;
 }
 
 .verdictDemoted {
-  background: #b91c1c14;
-  color: #991b1b;
+  background: light-dark(#b91c1c14, #e07a721a);
+  color: light-dark(#991b1b, #f8a8a2);
   border: 1px solid #b91c1c40;
 }
 
 .insightsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 11px;
 }
 
@@ -290,6 +303,7 @@
 
 .insightTop {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -298,6 +312,11 @@
 .insightTop code {
   font-size: 12.5px;
   font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.insightTop span {
+  white-space: normal;
 }
 
 .insightItem p {
@@ -313,6 +332,7 @@
   padding: 20px;
   background: var(--paper, #f2efe6);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -330,7 +350,7 @@
 
 .dualModeGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 12px;
 }
 
@@ -340,6 +360,7 @@
   border: 1px solid var(--rule, #dcd6c8);
   background: var(--sheet, #faf8f3);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 

@@ -1115,6 +1115,17 @@
   color: var(--spec-body);
 }
 
+.specReport {
+  min-width: 0;
+  color-scheme: dark;
+  --sheet: var(--spec-surface);
+  --paper: var(--spec-elevated);
+  --ink: var(--spec-ink);
+  --muted: var(--spec-body);
+  --rule: var(--spec-line);
+  --forest: var(--spec-sand);
+}
+
 /* Sharp corners and crisp architectural buttons inside the spec workspace */
 .planArtifact .primaryAction,
 .planArtifact .ghostAction {
